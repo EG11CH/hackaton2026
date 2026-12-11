@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1002}
+  - component: {fileID: 1003}
+  m_Layer: 0
+  m_Name: Nadya Story
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e336b5773c2f61d8e9cb34c80de3eadd, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  location: 0
+  roomBackground: {fileID: 2800000, guid: b8678d5961e94273ee60358775a52e68, type: 3}
+  adultNadya: {fileID: 2800000, guid: b64bd52a57568a7e302446f10d8b5a76, type: 3}
+  youngNadya: {fileID: 0}
+  grandmother: {fileID: 0}
+  letterSprite: {fileID: 2800000, guid: fbcaf5c57a5ffb7b3e08e6a7a5380a97, type: 3}
+  letterInHands: {fileID: 2800000, guid: 2ec9a7ff50f86ab6b4eb34373e00246f, type: 3}
+  preparationBackground: {fileID: 0}
+  mealIllustration: {fileID: 0}
+  interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
+  rawIngredientArt: []
+  washedPotatoArt: {fileID: 0}
+  peeledPotatoArt: {fileID: 0}
+  peeledOnionArt: {fileID: 0}
+  questPanel: {fileID: 2800000, guid: b1c1a56c701ebd3d5aee8b0cb6121d8b, type: 3}
+  spriteFrames:
+  - Texture: {fileID: 2800000, guid: b64bd52a57568a7e302446f10d8b5a76, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3447266
+      y: 0.0338542
+      width: 0.2822266
+      height: 0.9238281
+  walkSpeed: 295
+  interactionDistance: 150
+  fadeDuration: 0.44
+  hotspots:
+  - Id: 0
+    Area:
+      serializedVersion: 2
+      x: 926
+      y: 457
+      width: 124
+      height: 69
+  parkedStool: {x: 585, y: 705}
+  movedStool: {x: 850, y: 705}
+  paperSound: {fileID: 0}
+  drawerSound: {fileID: 0}
+  fryingSound: {fileID: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1002}

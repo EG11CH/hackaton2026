@@ -1,0 +1,13 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: cb0bb02f561f4d82a2b31502eaf62cd0
+  companyName: VseNaSvoihMestah
+  productName: "Всё на своих местах"
+  defaultScreenWidth: 1600
+  defaultScreenHeight: 900
+  runInBackground: 1
+  activeInputHandler: 0

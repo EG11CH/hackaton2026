@@ -1,0 +1,396 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1002}
+  - component: {fileID: 1003}
+  m_Layer: 0
+  m_Name: Nadya Story
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e336b5773c2f61d8e9cb34c80de3eadd, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  location: 1
+  roomBackground: {fileID: 2800000, guid: 0b5f2c55f5306f6a792649f8d7981514, type: 3}
+  adultNadya: {fileID: 0}
+  youngNadya: {fileID: 2800000, guid: 41cca47fa81efdaa7f593c208e2b2714, type: 3}
+  grandmother: {fileID: 2800000, guid: 4f67193aafaac664154af282a8126463, type: 3}
+  letterSprite: {fileID: 0}
+  letterInHands: {fileID: 0}
+  preparationBackground: {fileID: 2800000, guid: b1b345c104cd330a137d4af586ed8c71, type: 3}
+  mealIllustration: {fileID: 2800000, guid: fd0b7ff6ae009627a9576734a6db0807, type: 3}
+  interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
+  rawIngredientArt:
+  - {fileID: 2800000, guid: 42638d09a473655cdec14d0600dcbdc3, type: 3}
+  - {fileID: 2800000, guid: 52a232bc7383307a9e55b5af13f8d641, type: 3}
+  - {fileID: 2800000, guid: fea5478a7a18408b4ba2dde9bc867d4d, type: 3}
+  - {fileID: 2800000, guid: 346d056e39d456bf10cd3e240ed6c4b2, type: 3}
+  - {fileID: 2800000, guid: 9a0a3fb0fd9427a1f7f824a932e7d9a0, type: 3}
+  washedPotatoArt: {fileID: 2800000, guid: 73de9f1c97d365e5b581658c3ba9cb08, type: 3}
+  peeledPotatoArt: {fileID: 2800000, guid: d3b2a6185dc766b33f06392f4738efd1, type: 3}
+  peeledOnionArt: {fileID: 2800000, guid: 2348bad55e7a7715c8f81689c6c59013, type: 3}
+  stoolArt: {fileID: 2800000, guid: 8909768f98a265d1c84c4596cad0e471, type: 3}
+  bowlArt: {fileID: 2800000, guid: de07c10fd92bfd7248fd0a361d63cdc2, type: 3}
+  graterArt: {fileID: 2800000, guid: e8b825f96b05db82d6af95600d8f08ef, type: 3}
+  buffetBackground: {fileID: 2800000, guid: 8a5f98a757ff4a89ac9d624ba9d0b8d3, type: 3}
+  lowerDrawerBackground: {fileID: 2800000, guid: 3410bb68ece7ca7c4f47cd2265192a14, type: 3}
+  fridgeBackground: {fileID: 2800000, guid: 55f011aca16dea29791a1a1110249189, type: 3}
+  upperCabinetBackground: {fileID: 2800000, guid: d5aa08903c19c06ac12ad3b84c5eebcd, type: 3}
+  questPanel: {fileID: 2800000, guid: b1c1a56c701ebd3d5aee8b0cb6121d8b, type: 3}
+  childBack: {fileID: 2800000, guid: 267da8f24e56d736dffde64da85ce651, type: 3}
+  coverCloth: {fileID: 2800000, guid: 8470634146773ffdbd7c7ed5ace0a08b, type: 3}
+  coverJar: {fileID: 2800000, guid: 5c338000a4f91ca66a6d78e6e77ba5a3, type: 3}
+  peelerArt: {fileID: 2800000, guid: dcb033c4ed8a4ad6ef37cb5cb89ce9d6, type: 3}
+  bowlTop: {fileID: 2800000, guid: 6d130ab666d6eb6fbb5b64eb59bc50e9, type: 3}
+  bowlGrated: {fileID: 2800000, guid: fad5269d06f6ae913bd0aedffd8d6722, type: 3}
+  bowlMixed: {fileID: 2800000, guid: 8b53d5c6be13f5a09f4766f9afc8d3f7, type: 3}
+  eggShell: {fileID: 2800000, guid: 49862c768b5c4e55ee5f3a7520aa429e, type: 3}
+  crackedEgg: {fileID: 2800000, guid: ae5b32d2055f198e375b56ccb4857111, type: 3}
+  gratingBackground: {fileID: 2800000, guid: 62ae1a39564c4b9ce2d7f92aa20a65b5, type: 3}
+  gratingHand: {fileID: 2800000, guid: 370a73033be333ab6a0c536ebf5e18c8, type: 3}
+  stoveTop: {fileID: 2800000, guid: 110e92a1e5ff366eac8d1f9cc891eae7, type: 3}
+  oilArt: {fileID: 2800000, guid: 93487762ca3abc4bf92a57ea5b9ffde7, type: 3}
+  rawPancake: {fileID: 2800000, guid: c40f7e00a97303c9b05c4d1320ca0b99, type: 3}
+  friedPancake: {fileID: 2800000, guid: b49a2bff030b40f0bebe7249be4e0ee3, type: 3}
+  sourCream: {fileID: 2800000, guid: 9be347a74b628bb036979c5129eff64c, type: 3}
+  plateArt: {fileID: 2800000, guid: c0101ec645653d2d102af5a599051a46, type: 3}
+  stovePot: {fileID: 2800000, guid: 78a697014692a34c5259dafed7e724a6, type: 3}
+  panSide: {fileID: 2800000, guid: 8f880738485b0f19bd72d2d61b228553, type: 3}
+  spoonArt: {fileID: 2800000, guid: c68c21603432feb66f771368e14910a4, type: 3}
+  turnerArt: {fileID: 2800000, guid: 69db46f3360cfb9e471274e84348f7ef, type: 3}
+  spriteFrames:
+  - Texture: {fileID: 2800000, guid: de07c10fd92bfd7248fd0a361d63cdc2, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1295573
+      y: 0.0927734
+      width: 0.7278646
+      height: 0.7587891
+  - Texture: {fileID: 2800000, guid: fad5269d06f6ae913bd0aedffd8d6722, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0143541
+      y: 0.0159490
+      width: 0.9681021
+      height: 0.9728868
+  - Texture: {fileID: 2800000, guid: 8b53d5c6be13f5a09f4766f9afc8d3f7, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0477308
+      y: 0.0276423
+      width: 0.8967136
+      height: 0.9577236
+  - Texture: {fileID: 2800000, guid: 6d130ab666d6eb6fbb5b64eb59bc50e9, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0277557
+      y: 0.0232558
+      width: 0.9302141
+      height: 0.9542903
+  - Texture: {fileID: 2800000, guid: 267da8f24e56d736dffde64da85ce651, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3193359
+      y: 0.0598958
+      width: 0.3603516
+      height: 0.8828125
+  - Texture: {fileID: 2800000, guid: 41cca47fa81efdaa7f593c208e2b2714, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3242188
+      y: 0.0598958
+      width: 0.3310547
+      height: 0.8645833
+  - Texture: {fileID: 2800000, guid: 8470634146773ffdbd7c7ed5ace0a08b, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0299479
+      y: 0.0546875
+      width: 0.9401042
+      height: 0.8837891
+  - Texture: {fileID: 2800000, guid: 5c338000a4f91ca66a6d78e6e77ba5a3, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1516768
+      y: 0.1042535
+      width: 0.6859756
+      height: 0.8031693
+  - Texture: {fileID: 2800000, guid: ae5b32d2055f198e375b56ccb4857111, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1712240
+      y: 0.1064453
+      width: 0.6582031
+      height: 0.8134766
+  - Texture: {fileID: 2800000, guid: fea5478a7a18408b4ba2dde9bc867d4d, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3020833
+      y: 0.2587891
+      width: 0.3750000
+      height: 0.4716797
+  - Texture: {fileID: 2800000, guid: 49862c768b5c4e55ee5f3a7520aa429e, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1126302
+      y: 0.0830078
+      width: 0.7558594
+      height: 0.8320312
+  - Texture: {fileID: 2800000, guid: 346d056e39d456bf10cd3e240ed6c4b2, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2484756
+      y: 0.1684737
+      width: 0.4870427
+      height: 0.6713928
+  - Texture: {fileID: 2800000, guid: b49a2bff030b40f0bebe7249be4e0ee3, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0538401
+      y: 0.0826645
+      width: 0.8891528
+      height: 0.8731942
+  - Texture: {fileID: 2800000, guid: 4f67193aafaac664154af282a8126463, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3007812
+      y: 0.0221354
+      width: 0.3759766
+      height: 0.9401042
+  - Texture: {fileID: 2800000, guid: e8b825f96b05db82d6af95600d8f08ef, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1408200
+      y: 0.0670471
+      width: 0.7040998
+      height: 0.8687589
+  - Texture: {fileID: 2800000, guid: 370a73033be333ab6a0c536ebf5e18c8, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0368324
+      y: 0.0400552
+      width: 0.9571823
+      height: 0.9185083
+  - Texture: {fileID: 2800000, guid: 93487762ca3abc4bf92a57ea5b9ffde7, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2432900
+      y: 0.0535977
+      width: 0.5021645
+      height: 0.9067548
+  - Texture: {fileID: 2800000, guid: 52a232bc7383307a9e55b5af13f8d641, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2004573
+      y: 0.1159299
+      width: 0.5564024
+      height: 0.8090075
+  - Texture: {fileID: 2800000, guid: 2348bad55e7a7715c8f81689c6c59013, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1974085
+      y: 0.1551293
+      width: 0.5602134
+      height: 0.7681401
+  - Texture: {fileID: 2800000, guid: 8f880738485b0f19bd72d2d61b228553, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0592910
+      y: 0.1155047
+      width: 0.8863081
+      height: 0.7502601
+  - Texture: {fileID: 2800000, guid: dcb033c4ed8a4ad6ef37cb5cb89ce9d6, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0924479
+      y: 0.0703125
+      width: 0.8287760
+      height: 0.8544922
+  - Texture: {fileID: 2800000, guid: c0101ec645653d2d102af5a599051a46, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0467883
+      y: 0.0336808
+      width: 0.8913561
+      height: 0.9270249
+  - Texture: {fileID: 2800000, guid: 42638d09a473655cdec14d0600dcbdc3, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2623698
+      y: 0.2294922
+      width: 0.4752604
+      height: 0.5478516
+  - Texture: {fileID: 2800000, guid: d3b2a6185dc766b33f06392f4738efd1, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2597656
+      y: 0.2314453
+      width: 0.4759115
+      height: 0.5488281
+  - Texture: {fileID: 2800000, guid: 73de9f1c97d365e5b581658c3ba9cb08, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1953125
+      y: 0.1640625
+      width: 0.6041667
+      height: 0.6923828
+  - Texture: {fileID: 2800000, guid: c40f7e00a97303c9b05c4d1320ca0b99, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0824742
+      y: 0.0938252
+      width: 0.8318795
+      height: 0.8372093
+  - Texture: {fileID: 2800000, guid: 9a0a3fb0fd9427a1f7f824a932e7d9a0, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3335872
+      y: 0.2353923
+      width: 0.3290175
+      height: 0.4991653
+  - Texture: {fileID: 2800000, guid: 9be347a74b628bb036979c5129eff64c, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1166159
+      y: 0.0792327
+      width: 0.7431402
+      height: 0.8265221
+  - Texture: {fileID: 2800000, guid: c68c21603432feb66f771368e14910a4, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.3125000
+      y: 0.0234375
+      width: 0.3671875
+      height: 0.9485677
+  - Texture: {fileID: 2800000, guid: 8909768f98a265d1c84c4596cad0e471, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.2490087
+      y: 0.2117081
+      width: 0.4750198
+      height: 0.5589415
+  - Texture: {fileID: 2800000, guid: 78a697014692a34c5259dafed7e724a6, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.1588542
+      y: 0.1064453
+      width: 0.6822917
+      height: 0.8007812
+  - Texture: {fileID: 2800000, guid: 69db46f3360cfb9e471274e84348f7ef, type: 3}
+    Uv:
+      serializedVersion: 2
+      x: 0.0400552
+      y: 0.0966851
+      width: 0.9221915
+      height: 0.8066298
+  walkSpeed: 320
+  interactionDistance: 145
+  fadeDuration: 0.44
+  hotspots:
+  - Id: 1
+    Area:
+      serializedVersion: 2
+      x: 711
+      y: 646
+      width: 231
+      height: 74
+  - Id: 2
+    Area:
+      serializedVersion: 2
+      x: 205
+      y: 168
+      width: 288
+      height: 538
+  - Id: 3
+    Area:
+      serializedVersion: 2
+      x: 548
+      y: 164
+      width: 304
+      height: 154
+  - Id: 4
+    Area:
+      serializedVersion: 2
+      x: 1296
+      y: 230
+      width: 219
+      height: 485
+  - Id: 5
+    Area:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 0
+      height: 0
+  - Id: 6
+    Area:
+      serializedVersion: 2
+      x: 701
+      y: 471
+      width: 237
+      height: 66
+  - Id: 7
+    Area:
+      serializedVersion: 2
+      x: 950
+      y: 393
+      width: 195
+      height: 102
+  - Id: 8
+    Area:
+      serializedVersion: 2
+      x: 1152
+      y: 519
+      width: 140
+      height: 109
+  - Id: 9
+    Area:
+      serializedVersion: 2
+      x: 962
+      y: 499
+      width: 184
+      height: 47
+  parkedStool: {x: 604, y: 785}
+  movedStool: {x: 816, y: 785}
+  paperSound: {fileID: 0}
+  drawerSound: {fileID: 0}
+  fryingSound: {fileID: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1002}
