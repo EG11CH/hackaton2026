@@ -45,6 +45,13 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   location: 0
+  mirrorIllustration: {fileID: 2800000, guid: 9678a96ecf5a4c7283fcfe6acb099e93, type: 3}
+  makeupNadyaArt: {fileID: 2800000, guid: 1a406ad05c754d7e87ffd2dfe94d8e0c, type: 3}
+  makeupReferenceArt: {fileID: 2800000, guid: 644c3a7cb5294405a565d64949ba569e, type: 3}
+  makeupToolArt: {fileID: 2800000, guid: 93a2cdf80d46432d896df00ebda6eac4, type: 3}
+  pocketArt: {fileID: 2800000, guid: 60c1d19e158142049ba73a0dfd24b8fa, type: 3}
+  instantCameraArt: {fileID: 2800000, guid: 8b4c591e69984634ae1698bcf6811a68, type: 3}
+  filmTinArt: {fileID: 2800000, guid: 300d775334d34b6d9e27814dccf4a577, type: 3}
   roomBackground: {fileID: 2800000, guid: b8678d5961e94273ee60358775a52e68, type: 3}
   adultNadya: {fileID: 2800000, guid: b64bd52a57568a7e302446f10d8b5a76, type: 3}
   youngNadya: {fileID: 0}
@@ -52,7 +59,7 @@ MonoBehaviour:
   letterSprite: {fileID: 2800000, guid: fbcaf5c57a5ffb7b3e08e6a7a5380a97, type: 3}
   letterInHands: {fileID: 2800000, guid: 2ec9a7ff50f86ab6b4eb34373e00246f, type: 3}
   preparationBackground: {fileID: 0}
-  mealIllustration: {fileID: 0}
+  mealIllustration: {fileID: 2800000, guid: fd0b7ff6ae009627a9576734a6db0807, type: 3}
   interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
   rawIngredientArt: []
   washedPotatoArt: {fileID: 0}
@@ -67,6 +74,19 @@ MonoBehaviour:
       y: 0.0338542
       width: 0.2822266
       height: 0.9238281
+  writingFont: {fileID: 12800000, guid: 5eef470908f25e6283ae915feedf0da6, type: 3}
+  caseClosedArt: {fileID: 2800000, guid: 6c0d46a074dc58e8a1c2d7aed0665b31, type: 3}
+  caseOpenArt: {fileID: 2800000, guid: 8d4882b0ff365bb49639377de0132c36, type: 3}
+  cameraArt: {fileID: 2800000, guid: 1f76e74458765a938666cca108cabed1, type: 3}
+  dollArt: {fileID: 2800000, guid: 51ed5a4a4e8555f5a4f4c9eb1c3b1318, type: 3}
+  keyArt: {fileID: 2800000, guid: fb34a5ba68735d4884695670e7f7c92a, type: 3}
+  paletteArt: {fileID: 2800000, guid: 0e853697fc6753e4b45a88dba8fc35c1, type: 3}
+  photosArt: {fileID: 2800000, guid: 29f4e683d47156fda68e526b1b869248, type: 3}
+  filmArt: {fileID: 2800000, guid: 4e3277bd460654cbae2a8391b6ba75e8, type: 3}
+  ticketArt: {fileID: 2800000, guid: bf18ba3c4d2153cd8e6bfdeaaff930e4, type: 3}
+  dresserArt: {fileID: 2800000, guid: 18e4c2f7bab25e35a9d3e69edc1cf647, type: 3}
+  sisters: {fileID: 2800000, guid: bab87a90a76c533eb6d91da07b4c3e5c, type: 3}
+  drawerInside: {fileID: 2800000, guid: afe9e14d1a286f47bb84babb5ba4ace6, type: 3}
   walkSpeed: 295
   interactionDistance: 150
   fadeDuration: 0.44
@@ -78,6 +98,14 @@ MonoBehaviour:
       y: 457
       width: 124
       height: 69
+  - Id: 10
+    Area: {serializedVersion: 2, x: 1259, y: 434, width: 100, height: 72}
+  - Id: 11
+    Area: {serializedVersion: 2, x: 44, y: 602, width: 186, height: 138}
+  - Id: 12
+    Area: {serializedVersion: 2, x: 599, y: 144, width: 53, height: 79}
+  - Id: 13
+    Area: {serializedVersion: 2, x: 1186, y: 499, width: 229, height: 78}
   parkedStool: {x: 585, y: 705}
   movedStool: {x: 850, y: 705}
   paperSound: {fileID: 0}

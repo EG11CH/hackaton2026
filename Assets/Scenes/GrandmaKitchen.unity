@@ -317,6 +317,101 @@ MonoBehaviour:
       y: 0.0966851
       width: 0.9221915
       height: 0.8066298
+  buffetLeftDoor: {fileID: 2800000, guid: c2cc8db5f4f2538b9bd89c2e1ed03eac, type: 3}
+  buffetRightDoor: {fileID: 2800000, guid: 3047d6b59d505f0d81d2d9b9f7fd843a, type: 3}
+  buffetStool: {x: 350, y: 785}
+  fixtures:
+  - Id: 1
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 9b5ad891c7405c9789e9319b8c0be26e, type: 3}
+    Area: {serializedVersion: 2, x: 714, y: 649, width: 232, height: 51}
+  - Id: 2
+    Mode: 0
+    Texture: {fileID: 2800000, guid: d2f09051f7125dc4ae92f13ea17a16d4, type: 3}
+    Area: {serializedVersion: 2, x: 200, y: 167, width: 302, height: 555}
+  - Id: 3
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 6ecc94ca9c9d594f82833e24c1071f08, type: 3}
+    Area: {serializedVersion: 2, x: 540, y: 165, width: 160, height: 146}
+  - Id: 3
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 97adc055ddfe505999f263d320274811, type: 3}
+    Area: {serializedVersion: 2, x: 696, y: 165, width: 168, height: 146}
+  - Id: 3
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 81f5908e8cca526ebf2bec605d27a37e, type: 3}
+    Area: {serializedVersion: 2, x: 867, y: 165, width: 173, height: 146}
+  - Id: 3
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 3973da9c55f557c085fb9ccb0d2cbf69, type: 3}
+    Area: {serializedVersion: 2, x: 1036, y: 165, width: 144, height: 146}
+  - Id: 4
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 7854f005cd1c59f4801b077645b46f07, type: 3}
+    Area: {serializedVersion: 2, x: 1316, y: 294, width: 202, height: 419}
+  - Id: 4
+    Mode: 0
+    Texture: {fileID: 2800000, guid: 80f109def095588dbef9c1fdaa121bc6, type: 3}
+    Area: {serializedVersion: 2, x: 1316, y: 231, width: 202, height: 64}
+  - Id: 1
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 4fbcbb72b4a0538f905a0984bfea0005, type: 3}
+    Area: {serializedVersion: 2, x: 31, y: 629, width: 1529, height: 211}
+  - Id: 2
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 809f155fd10f561fb6636012dbf3ba5b, type: 3}
+    Area: {serializedVersion: 2, x: 78, y: 14, width: 208, height: 837}
+  - Id: 2
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 9886572b7c5c5c97b0d752a9be6d10ac, type: 3}
+    Area: {serializedVersion: 2, x: 1314, y: 14, width: 224, height: 837}
+  - Id: 3
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 2806dd99f857523c9b73f6affc2a2756, type: 3}
+    Area: {serializedVersion: 2, x: 18, y: 62, width: 228, height: 702}
+  - Id: 3
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 3e81a8bfe23f51e298444c3922d8aba5, type: 3}
+    Area: {serializedVersion: 2, x: 1351, y: 62, width: 227, height: 702}
+  - Id: 4
+    Mode: 1
+    Texture: {fileID: 2800000, guid: 675b6421318d537da8dae1b76e3e5725, type: 3}
+    Area: {serializedVersion: 2, x: 1065, y: 18, width: 457, height: 884}
+  - Id: 2
+    Mode: 2
+    Texture: {fileID: 2800000, guid: 1c2cf78910625989be2b4e73ad376e04, type: 3}
+    Area: {serializedVersion: 2, x: 285, y: 336, width: 1030, height: 26}
+  - Id: 2
+    Mode: 2
+    Texture: {fileID: 2800000, guid: 7b20e137009e5e59b34cb8dc458f62e3, type: 3}
+    Area: {serializedVersion: 2, x: 285, y: 631, width: 1030, height: 27}
+  - Id: 3
+    Mode: 2
+    Texture: {fileID: 2800000, guid: c506a27b305353da9f95cca579b467a4, type: 3}
+    Area: {serializedVersion: 2, x: 254, y: 418, width: 1086, height: 26}
+  - Id: 3
+    Mode: 2
+    Texture: {fileID: 2800000, guid: bd3d38ec42a751b4b0fc41cb70d8fd79, type: 3}
+    Area: {serializedVersion: 2, x: 254, y: 674, width: 1086, height: 26}
+  - Id: 4
+    Mode: 2
+    Texture: {fileID: 2800000, guid: a5fdf3de4cee5df58f66a8acb45fe866, type: 3}
+    Area: {serializedVersion: 2, x: 458, y: 282, width: 560, height: 27}
+  - Id: 4
+    Mode: 2
+    Texture: {fileID: 2800000, guid: 3de92a5d6bb855809fa2db79513dface, type: 3}
+    Area: {serializedVersion: 2, x: 458, y: 509, width: 560, height: 26}
+  - Id: 4
+    Mode: 2
+    Texture: {fileID: 2800000, guid: cd0187bcec2c56168ee0415ed428c078, type: 3}
+    Area: {serializedVersion: 2, x: 458, y: 669, width: 560, height: 26}
+  potatoShader: {fileID: 4800000, guid: a919b1fc5fa258cca118f57ca432d7bb, type: 3}
+  batter: {fileID: 2800000, guid: 56ba22364c0050748d878ac57c521049, type: 3}
+  comfortableSpeed: 560
+  tiringSpeed: 1050
+  restSeconds: 1.65
+  distancePerVegetable: 1480
+  grandmaWriting: {fileID: 2800000, guid: c27636f668ac56a4b048fced13f6090c, type: 3}
   walkSpeed: 320
   interactionDistance: 145
   fadeDuration: 0.44

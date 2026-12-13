@@ -1,0 +1,22 @@
+fileFormatVersion: 2
+guid: 7d20365e17782e94188bc0a6718add65
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - desk: {instanceID: 0}
+  - momArt: {instanceID: 0}
+  - nadyaArt: {instanceID: 0}
+  - stillSketch: {instanceID: 0}
+  - stillColor: {instanceID: 0}
+  - streetSketch: {instanceID: 0}
+  - streetColor: {instanceID: 0}
+  - houseSketch: {instanceID: 0}
+  - houseColor: {instanceID: 0}
+  - interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
+  - dialogueFrame: {fileID: 2800000, guid: e01b75d508f665444b213b8719abe587, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

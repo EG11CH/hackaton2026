@@ -1,0 +1,435 @@
+using UnityEngine;
+
+namespace VseNaSvoihMestah
+{
+    public sealed partial class NadyaStory
+    {
+        [Header("Room · keepsakes")]
+        [SerializeField] private Texture2D caseClosedArt;
+        [SerializeField] private Texture2D caseOpenArt;
+        [SerializeField] private Texture2D cameraArt;
+        [SerializeField] private Texture2D dollArt;
+        [SerializeField] private Texture2D keyArt;
+        [SerializeField] private Texture2D paletteArt;
+        [SerializeField] private Texture2D photosArt;
+        [SerializeField] private Texture2D filmArt;
+        [SerializeField] private Texture2D ticketArt;
+        [SerializeField] private Texture2D dresserArt;
+        [SerializeField] private Texture2D drawerInside;
+        [SerializeField] private Texture2D sisters;
+        [SerializeField] private Texture2D instantCameraArt;
+        [SerializeField] private Texture2D pocketArt;
+        [SerializeField] private Texture2D filmTinArt;
+        private const string AdmissionScene = "AdmissionMemory";
+
+        private sealed class Progress
+        {
+            public int[] Look;
+            public bool GrandmaHint;
+            public bool LenaHint;
+            public bool Ticket;
+            public bool Key;
+            public bool CaseOpen;
+            public bool DrawerOpen;
+            public bool Camera;
+            public bool Film;
+            public bool MotherEntered;
+            public int DollStep;
+            public bool PhotosMoved;
+            public readonly int[] Wheels = new int[3];
+        }
+
+        private static readonly Rect TicketOnTable = new Rect(1140, 635, 300, 158);
+        private static readonly Rect OpenCase = new Rect(498, 92, 604, 652);
+        private static readonly Rect Pocket = new Rect(698, 176, 205, 159);
+        private const int DollCount = 6;
+        private const float OpeningTime = 0.62f;
+        private float openedAt = -1;
+        private float OpenFraction => Mathf.Clamp01((Time.unscaledTime - openedAt) / OpeningTime);
+        private static readonly Rect KeyOnDesk = new Rect(706, 419, 188, 84);
+        private static readonly Rect PhotoPile = new Rect(574, 190, 466, 399);
+        private static readonly Rect FilmBox = new Rect(661, 213, 271, 319);
+        private static readonly Rect Unlock = new Rect(645, 621, 310, 64);
+        private static readonly Rect DrawerLock = new Rect(681, 364, 238, 118);
+        private static readonly Rect DrawerKey = new Rect(641, 547, 318, 156);
+        private static Rect Wheel(int i) => new Rect(625 + 122 * i, 351, 106, 128);
+        private static Rect DollAt(int index)
+        {
+            float height = 596 - 72 * index;
+            return new Rect(800 - height * 0.31f, 675 - height, height * 0.62f, height);
+        }
+
+        private Rect DollArea => DollAt(Mathf.Min(progress.DollStep, DollCount - 1));
+        private bool movingPhotos;
+        private Vector2 photoGrab;
+        private float photoOffset;
+        private bool keySelected;
+        private float snapshotStarted;
+        private bool cameraInPocket;
+        private float pocketStarted;
+        private GUIStyle ticketNumber;
+        private GUIStyle dialNumber;
+
+        private void DrawKeepsakes(bool active, Vector2 pointer)
+        {
+            foreach (Hotspot spot in hotspots)
+            {
+                if (spot.Id == Spot.Letter) continue;
+                Texture2D art = SideHotspotTexture(spot.Id);
+                bool enabled = spot.Id != Spot.Doll || progress.GrandmaHint;
+                DrawSceneSprite(spot.Area, art, enabled && active && SpriteContains(spot.Area, art, pointer));
+            }
+        }
+
+        private void OpenMemory(Spot id)
+        {
+            notice = null;
+            keySelected = false;
+            photoOffset = 0;
+            switch (id)
+            {
+                case Spot.Letter:
+                    view = View.Letter;
+                    PlaySound(paperSound);
+                    break;
+                case Spot.Palette: view = View.Palette; break;
+                case Spot.Case: view = View.Case; break;
+                case Spot.Doll:
+                    if (progress.GrandmaHint) view = View.Doll;
+                    break;
+                case Spot.Dresser: view = View.Dresser; break;
+            }
+        }
+
+        private void CloseMemory()
+        {
+            notice = null;
+            movingPhotos = false;
+            if (view == View.Ticket)
+            {
+                view = View.Snapshot;
+                return;
+            }
+            if (view == View.Snapshot) progress.LenaHint = true;
+            view = View.Side;
+            if (progress.MotherEntered || !progress.Camera || !progress.Film) return;
+            progress.MotherEntered = true;
+            Say(() => SwitchScene(AdmissionScene),
+                new DialogueLine("Мама", "Надь, ты идёшь? Все тебя ждут."),
+                new DialogueLine("Надя", "Нашла и камеру, и фотобумагу! А на доске до сих пор моя работа из портфолио…"));
+        }
+
+        private void StartSnapshot()
+        {
+            view = View.Snapshot;
+            snapshotStarted = Time.unscaledTime;
+            cameraInPocket = false;
+            if (progress.LenaHint) RememberCamera();
+            else Say(RememberCamera, new DialogueLine("Лена", "Вот так! Посмотри на меня… Готово. Уберу полароид во внутренний карман чемодана."));
+        }
+
+        private void RememberCamera()
+        {
+            cameraInPocket = true;
+            pocketStarted = Time.unscaledTime;
+            Say(null, new DialogueLine("Лена", "Код чемодана — номер твоего билета в кино. Билет на столике."));
+        }
+
+        private void ClickMemory(Vector2 p)
+        {
+            if (CabinetBack.Contains(p))
+            {
+                CloseMemory();
+                return;
+            }
+            switch (view)
+            {
+                case View.Letter:
+                    if (!Remember.Contains(p)) return;
+                    if (progress.GrandmaHint) Say(null, new DialogueLine("Бабушка", GrandmaClue));
+                    else SwitchScene(KitchenScene);
+                    break;
+                case View.Palette:
+                    if (!Remember.Contains(p)) return;
+                    if (progress.LenaHint) StartSnapshot();
+                    else EnterMakeup();
+                    break;
+                case View.Snapshot:
+                    if (SpriteContains(TicketOnTable, ticketArt, p))
+                    {
+                        progress.Ticket = true;
+                        view = View.Ticket;
+                        PlaySound(paperSound);
+                    }
+                    break;
+                case View.Case:
+                    if (progress.LenaHint && ReplayFromPocket.Contains(p))
+                    {
+                        replayFromPocket = true;
+                        view = View.Makeup;
+                        TakeMakeupPhoto();
+                        return;
+                    }
+                    ClickCase(p);
+                    break;
+                case View.Doll:
+                    if (OpenFraction < 1) return;
+                    if (progress.DollStep < DollCount && SpriteContains(DollArea, dollArt, p))
+                    {
+                        progress.DollStep++;
+                        openedAt = Time.unscaledTime;
+                        PlaySound(drawerSound);
+                    }
+                    else if (progress.DollStep == DollCount && !progress.Key && SpriteContains(KeyOnDesk, keyArt, p))
+                    {
+                        progress.Key = true;
+                        ShowNotice("Ключ от комода у меня");
+                    }
+                    break;
+                case View.Dresser:
+                    ClickDrawer(p);
+                    break;
+            }
+        }
+
+        private void ClickCase(Vector2 p)
+        {
+            if (progress.CaseOpen)
+            {
+                if (!progress.Camera && p.y < PocketEdge && SpriteContains(Pocket, cameraArt, p))
+                {
+                    progress.Camera = true;
+                    ShowNotice("Взяла Polaroid");
+                }
+                return;
+            }
+            if (!progress.LenaHint)
+            {
+                ShowNotice("Кажется, код придумала Лена. Где её палетка?");
+                return;
+            }
+            int[] digits = progress.Wheels;
+            for (int i = 0; i < digits.Length; i++)
+            {
+                if (!Wheel(i).Contains(p)) continue;
+                digits[i] = (digits[i] + (p.y < Wheel(i).center.y ? 1 : 9)) % 10;
+                notice = null;
+                return;
+            }
+            if (!Unlock.Contains(p)) return;
+            if (digits[0] == 3 && digits[1] == 1 && digits[2] == 7)
+            {
+                progress.CaseOpen = true;
+                PlaySound(drawerSound);
+                notice = null;
+            }
+            else ShowNotice("Не подходит. Попробую ещё раз.");
+        }
+
+        private void ClickDrawer(Vector2 p)
+        {
+            if (!progress.DrawerOpen)
+            {
+                if (progress.Key && SpriteContains(DrawerKey, keyArt, p)) keySelected = true;
+                else if (DrawerLock.Contains(p) && keySelected)
+                {
+                    progress.DrawerOpen = true;
+                    keySelected = false;
+                    PlaySound(drawerSound);
+                }
+                return;
+            }
+            if (!progress.PhotosMoved && SpriteContains(PhotoPile, photosArt, p))
+            {
+                movingPhotos = true;
+                photoGrab = p;
+            }
+            else if (progress.PhotosMoved && !progress.Film && SpriteContains(FilmBox, filmArt, p))
+            {
+                progress.Film = true;
+                ShowNotice("Взяла фотобумагу");
+            }
+        }
+
+        private void MovePhotos(Vector2 p, bool held)
+        {
+            photoOffset = Mathf.Clamp(p.x - photoGrab.x, -390, 390);
+            if (Mathf.Abs(photoOffset) >= 140)
+            {
+                progress.PhotosMoved = true;
+                photoOffset = Mathf.Sign(photoOffset) * 390;
+                movingPhotos = false;
+            }
+            else if (!held)
+            {
+                movingPhotos = false;
+                photoOffset = 0;
+            }
+        }
+
+        private void DrawMemory()
+        {
+            Vector2 p = Pointer();
+            ticketNumber ??= MakeStyle(83, FontStyle.Bold, TextAnchor.MiddleCenter);
+            dialNumber ??= MakeStyle(46, FontStyle.Bold, TextAnchor.MiddleCenter);
+            GUI.DrawTexture(Stage, roomBackground, ScaleMode.StretchToFill);
+            Fill(Stage, new Color(0.13f, 0.08f, 0.04f, 0.72f));
+            switch (view)
+            {
+                case View.Palette:
+                    DrawSceneSprite(new Rect(480, 128, 640, 578), paletteArt);
+                    DrawButton(Remember, progress.LenaHint ? "Вспомнить, как Лена убрала камеру" : "Вспомнить первое свидание");
+                    break;
+                case View.Ticket:
+                    DrawSceneSprite(new Rect(360, 165, 880, 524), ticketArt);
+                    Text(new Rect(530, 290, 540, 80), "КИНОТЕАТР   •   БИЛЕТ", button, Ink);
+                    Text(new Rect(500, 372, 600, 155), "№ 317", ticketNumber, Ink);
+                    break;
+                case View.Snapshot:
+                    GUI.DrawTexture(Stage, sisters);
+                    if (cameraInPocket)
+                    {
+                        Fill(Stage, new Color(0.13f, 0.08f, 0.04f, 0.48f));
+                        float progressTime = Mathf.SmoothStep(0, 1, (Time.unscaledTime - pocketStarted) / 0.72f);
+                        Rect camera = Pocket;
+                        camera.y -= (1 - progressTime) * 195;
+                        DrawPocket(camera);
+                    }
+                    DrawSceneSprite(TicketOnTable, ticketArt, !HasDialogue && SpriteContains(TicketOnTable, ticketArt, p));
+                    if (!HasDialogue) DrawQuest("У зеркала", new[] { progress.Ticket ? "Рассмотреть билет ещё раз" : "Возьми билет со столика" });
+                    if (!quietMotion) Fill(Stage, new Color(1, 0.96f, 0.85f, Mathf.Clamp01(1 - (Time.unscaledTime - snapshotStarted) * 2.8f)));
+                    break;
+                case View.Case:
+                    DrawCase(p);
+                    if (progress.LenaHint) DrawDeskButton(ReplayFromPocket, "Вспомнить съёмку", p);
+                    break;
+                case View.Doll: DrawDoll(p); break;
+                case View.Dresser: DrawDrawer(p); break;
+            }
+            if (!HasDialogue) DrawButton(CabinetBack, view == View.Ticket ? "К зеркалу" : "В комнату");
+        }
+
+        private float PocketEdge => FittedSprite(OpenCase, caseOpenArt).y + FittedSprite(OpenCase, caseOpenArt).height * 0.36f;
+
+        private void DrawPocket(Rect camera)
+        {
+            DrawSceneSprite(OpenCase, caseOpenArt);
+            if (view == View.Case && progress.Camera) return;
+            DrawSceneSprite(camera, cameraArt, view == View.Case && Pointer().y < PocketEdge && SpriteContains(camera, cameraArt, Pointer()));
+            // The camera is tucked behind the gathered edge of the inner pocket.
+            Rect suitcase = FittedSprite(OpenCase, caseOpenArt);
+            Rect flap = new Rect(0.20f, 0.48f, 0.60f, 0.16f);
+            Rect target = new Rect(suitcase.x + flap.x * suitcase.width, suitcase.y + (1 - flap.yMax) * suitcase.height,
+                flap.width * suitcase.width, flap.height * suitcase.height);
+            GUI.DrawTextureWithTexCoords(target, caseOpenArt, flap);
+        }
+
+        private void DrawCase(Vector2 p)
+        {
+            if (progress.CaseOpen)
+            {
+                DrawPocket(Pocket);
+                DrawQuest("Чемодан", new[] { progress.Camera ? "Камера у меня" : "Достань Polaroid из кармана" });
+                return;
+            }
+            DrawSceneSprite(new Rect(360, 65, 880, 680), caseClosedArt);
+            Fill(new Rect(599, 332, 402, 166), Panel);
+            for (int i = 0; i < 3; i++)
+            {
+                Rect rect = Wheel(i);
+                Fill(rect, progress.LenaHint && rect.Contains(p) ? Cream : Honey);
+                Text(rect, progress.Wheels[i].ToString(), dialNumber, Ink);
+                Text(new Rect(rect.x, rect.y, rect.width, 32), "+", button, Ink);
+                Text(new Rect(rect.x, rect.yMax - 34, rect.width, 32), "−", button, Ink);
+            }
+            if (progress.LenaHint) DrawButton(Unlock, "Открыть");
+            DrawQuest("Кодовый замок", new[] { progress.LenaHint ? "Выставь номер билета" : "Лена знала код. Взгляни на палетку." });
+        }
+
+        private static Rect RestingShell(int i)
+        {
+            float height = 345 - 22 * i;
+            float x = i < 3 ? 32 + 215 * i : 1040 + 190 * (i - 3);
+            return new Rect(x, 708 - height, height * 0.62f, height);
+        }
+
+        private void DrawShell(Rect shell, float lift, bool top)
+        {
+            float half = shell.height / 2;
+            if (top)
+            {
+                Rect lid = new Rect(shell.x, shell.y - lift, shell.width, half);
+                GUI.DrawTextureWithTexCoords(lid, dollArt, new Rect(0, 0.5f, 1, 0.5f));
+                return;
+            }
+            Rect cup = new Rect(shell.x, shell.center.y, shell.width, half);
+            GUI.DrawTextureWithTexCoords(cup, dollArt, new Rect(0, 0, 1, 0.5f));
+            Ellipse(new Rect(cup.x + cup.width * 0.075f, cup.y - half * 0.045f, cup.width * 0.85f, half * 0.09f),
+                new Color(0.36f, 0.16f, 0.07f));
+        }
+
+        private void DrawDoll(Vector2 p)
+        {
+            int step = progress.DollStep;
+            bool last = step == DollCount;
+            float t = OpenFraction;
+            DrawQuest("Матрёшка", new[] { progress.Key ? "Ключ у меня" : last ? "Забери ключ" : "Раскрой матрёшку" });
+            for (int i = 0; i < step - 1; i++)
+            {
+                Rect shell = RestingShell(i);
+                DrawShell(shell, 42, true);
+                DrawShell(shell, 0, false);
+            }
+
+            Rect outer = default;
+            if (step > 0)
+            {
+                Rect start = DollAt(step - 1);
+                Rect end = RestingShell(step - 1);
+                float slide = last ? 0 : Mathf.SmoothStep(0, 1, (t - 0.48f) / 0.52f);
+                outer = new Rect(Vector2.Lerp(start.position, end.position, slide), Vector2.Lerp(start.size, end.size, slide));
+                float lift = Mathf.Lerp(Mathf.Min(180, start.y - 20), 42, slide);
+                DrawShell(outer, Mathf.SmoothStep(0, lift, t / 0.45f), true);
+            }
+            if (!last)
+            {
+                Rect current = DollArea;
+                if (step > 0)
+                {
+                    current.y -= 90 * Mathf.Sin(Mathf.PI * t);
+                    current = ResizeAtCenter(current, Mathf.Lerp(0.83f, 1, t), Mathf.Lerp(0.83f, 1, t));
+                }
+                DrawSceneSprite(current, dollArt, t >= 1 && SpriteContains(current, dollArt, p));
+            }
+            else if (!progress.Key)
+            {
+                Rect key = KeyOnDesk;
+                key.y += (1 - Mathf.SmoothStep(0, 1, (t - 0.25f) / 0.75f)) * 144;
+                DrawSceneSprite(key, keyArt, t >= 1 && SpriteContains(key, keyArt, p));
+            }
+            if (step > 0) DrawShell(outer, 0, false);
+        }
+
+        private void DrawDrawer(Vector2 p)
+        {
+            if (!progress.DrawerOpen)
+            {
+                DrawSceneSprite(new Rect(158, 196, 1284, 436), dresserArt);
+                Ellipse(DrawerLock, Honey);
+                Ellipse(new Rect(778, 390, 44, 44), Ink);
+                Fill(new Rect(789, 418, 22, 38), Ink);
+                if (progress.Key)
+                    DrawSceneSprite(DrawerKey, keyArt, keySelected || SpriteContains(DrawerKey, keyArt, p));
+                if (keySelected) Border(DrawerLock, Cream, 3);
+                DrawQuest("Верхний ящик", new[] { !progress.Key ? "Заперто. Нужен ключ." : keySelected ? "Нажми на замочную скважину" : "Выбери ключ" });
+                return;
+            }
+            GUI.DrawTexture(Stage, drawerInside);
+            if (!progress.Film) DrawSceneSprite(FilmBox, filmArt, progress.PhotosMoved && SpriteContains(FilmBox, filmArt, p));
+            Rect pile = PhotoPile;
+            pile.x += progress.PhotosMoved && photoOffset == 0 ? 390 : photoOffset;
+            DrawSceneSprite(pile, photosArt, !progress.PhotosMoved && SpriteContains(pile, photosArt, p));
+            DrawQuest("Старые снимки", new[] { progress.Film ? "Фотобумага у меня" : progress.PhotosMoved ? "Забери фотобумагу" : "Сдвинь стопку в сторону" });
+        }
+    }
+}

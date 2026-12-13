@@ -1,0 +1,286 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using VseNaSvoihMestah;
+
+public static class VerifyUnited
+{
+    const BindingFlags Flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic;
+    static Type StoryType => typeof(NadyaStory);
+    static object Call(NadyaStory story, string name, params object[] args) =>
+        StoryType.GetMethod(name, Flags).Invoke(story, args);
+    static object Get(NadyaStory story, string name) => StoryType.GetField(name, Flags).GetValue(story);
+    static Rect Area(string name) => (Rect)Get(null, name);
+    static void Check(bool result, string title)
+    {
+        if (!result) throw new Exception(title);
+        Debug.Log("NADYA PASS " + title);
+    }
+
+    static NadyaStory Open(string scene)
+    {
+        EditorSceneManager.OpenScene("Assets/Scenes/" + scene + ".unity");
+        return UnityEngine.Object.FindAnyObjectByType<NadyaStory>();
+    }
+
+    static void Click(NadyaStory story, Vector2 point) => Call(story, "HandleMakeupClick", point);
+    static void Dialogue(NadyaStory story, int count)
+    {
+        for (int i = 0; i < count; i++) Call(story, "ContinueDialogue");
+    }
+    static Rect RectCall(string name, int order) => (Rect)Call(null, name, order);
+    static bool Held(NadyaStory story) => (bool)Get(story, "holdingTool");
+
+    public static void Run()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Run the scene checks in batch mode.");
+        foreach(string scene in new[]{"NadyaRoom","GrandmaKitchen",(string)Get(null,"AdmissionScene")})
+            Check(Array.Exists(EditorBuildSettings.scenes, entry => entry.enabled && entry.path=="Assets/Scenes/"+scene+".unity"),"build scene "+scene);
+        Call(null, "ResetMemory");
+        var story = Open("NadyaRoom");
+        Check(story != null && Get(story, "mirrorIllustration") is Texture2D desk &&
+              Mathf.Abs(desk.width / (float)desk.height - 16f / 9) < 0.06f &&
+              Get(story, "makeupNadyaArt") is Texture2D face && face.width >= 342 &&
+              Get(story, "makeupReferenceArt") is Texture2D references && references.width >= 1026 &&
+              Get(story, "makeupToolArt") is Texture2D tools && tools.width >= 640,
+              "desk, mirror portrait, separate models and tool atlas imported");
+        var glass = (Texture2D)Call(null, "CreateMirrorGlass");
+        Check(glass.GetPixel(0, 0).a == 0 &&
+            glass.GetPixel(72, 229).a > glass.GetPixel(128, 138).a + 0.07f,
+            "mirror glass clips to rounded pane and has a visible reflected streak");
+        UnityEngine.Object.DestroyImmediate(glass);
+        var tap = (AudioClip)Call(null, "CreateMakeupTap");
+        Check(Mathf.Abs(tap.length - 0.065f) < 0.002f && tap.channels == 1, "short quiet application tap clip");
+        UnityEngine.Object.DestroyImmediate(tap);
+        UnityEngine.Object.DestroyImmediate(glass);
+        string makeupSource = System.IO.File.ReadAllText("Assets/Scripts/NadyaStory.Makeup.cs");
+        var scaleMatch = System.Text.RegularExpressions.Regex.Match(makeupSource, @"const float fillScale = (\d+)f / (\d+);");
+        Check(scaleMatch.Success && makeupSource.Contains("ResizeAtCenter(swatch, fillScale, fillScale)"),
+            "reference swatch passes scale factors to centered resize");
+        float scale = float.Parse(scaleMatch.Groups[1].Value) / float.Parse(scaleMatch.Groups[2].Value);
+        for (int i = 0; i < 3; i++)
+        {
+            var border = new Rect(958, 225 + 100 * i, 34, 34);
+            var center = (Rect)Call(null, "ResizeAtCenter", border, scale, scale);
+            Check(Mathf.Approximately(center.width, 29) && Mathf.Approximately(center.height, 29) &&
+                border.Contains(center.min) && border.Contains(center.max) && center.center == border.center,
+                "reference swatch " + i + " stays inside its 34 pixel frame");
+        }
+        Call(story,"OpenMemory",Kind("Spot","Palette"));
+        Call(story,"ClickMemory",Area("Remember").center);
+        Dialogue(story, 7);
+        Click(story, RectCall("ReferenceCard", 0).center);
+        Dialogue(story, 1);
+        Click(story, Area("ReferenceThumbnail").center);
+        Check((bool)Get(story, "referencePreview"), "paper portrait opens larger reference");
+        Click(story, Area("ExitPhoto").center);
+
+        var pencil = RectCall("CosmeticButton", 5);
+        var pencilTip = pencil.center + (Vector2)(Quaternion.Euler(0, 0, -19) * new Vector3(65, -12, 0));
+        Check((int)Call(null, "ToolAt", pencilTip) == 5 && (int)Call(null, "ToolAt", new Vector2(740, 670)) == -1,
+            "angled pencil and empty space have matching click regions");
+        var look = (int[])Get(story, "appliedLook");
+        var looks = (int[][])Get(null, "ReferenceLooks");
+        var zones = (Rect[])Get(null, "FaceZones");
+        Rect mirror = Area("MirrorFace");
+        Click(story, mirror.center);
+        Check(!Held(story) && (int)Call(null, "CountApplied", look) == 0, "bare click cannot apply without holding a tool");
+        Click(story, RectCall("CosmeticButton", 0).center);
+        Check(Held(story), "clicking bottle picks it up");
+        Click(story, Area("MirrorFrame").position + new Vector2(30, 35));
+        Check((bool)Get(story, "gaveZoneHint") && Held(story) && Get(story, "dialogue") == null,
+            "missed click displays a hint without blocking the held tool");
+        Click(story, RectCall("CosmeticButton", 0).center);
+        Check(!Held(story) && look[0] == -1, "clicking empty slot puts tool down");
+        for (int i = 0; i < zones.Length; i++)
+        {
+            Click(story, RectCall("CosmeticButton", i).center);
+            Check(Held(story) && (int)Get(story, "activeCosmetic") == i, "picked up tool " + i);
+            var zone = (Rect)Call(null, "MapZone", mirror, zones[i]);
+            Click(story, zone.center);
+            Check(!Held(story) && look[i] == 0 && (int)Get(story, "lastAppliedCosmetic") == i &&
+                ((float[])Get(story, "revealUntil"))[i] >= (float)Get(story, "lastApplicationTime") + 0.23f,
+                "applied with feedback, faded in and returned tool " + i);
+        }
+        Check((int)Call(null, "CountApplied", look) == 7 &&
+              (int)Call(null, "MatchPercent", look, looks[0]) == 100, "100 percent matching");
+        Check((bool)Get(story, "gaveProgressAside") && Get(story, "dialogue") == null,
+            "Lena reacts to progress without a modal dialogue");
+        for (int lipstick = 1; lipstick <= 3; lipstick++)
+        {
+            Click(story, RectCall("CosmeticButton", 4).center);
+            Click(story, RectCall("OptionButton", lipstick % 3).center);
+            Click(story, ((Rect)Call(null, "MapZone", mirror, zones[4])).center);
+        }
+        Check((int)Get(story, "lipstickRevisions") == 3 && look[4] == 0 &&
+            ((string)Get(story, "lenaAside")).Contains("помаду") && Get(story, "dialogue") == null,
+            "Lena reacts to lipstick experimentation without stopping play");
+        Click(story, RectCall("CosmeticButton", 6).center);
+        Click(story, RectCall("OptionButton", 1).center);
+        Click(story, ((Rect)Call(null, "MapZone", mirror, zones[6])).center);
+        Check((int)Call(null, "MatchPercent", look, looks[0]) == 86, "replacement updates 86 percent");
+        Click(story, RectCall("CosmeticButton", 7).center);
+        Check((int)Call(null, "CountApplied", look) == 6, "napkin removes active layer");
+        Click(story, Area("FinishMakeup").center);
+        Check(Get(story, "makeupStep").ToString() == "Apply", "finish gated at six layers");
+        Vector2 exposedCard = Area("ReferenceBack").center;
+        Check((bool)Call(null, "ReferenceStackContains", exposedCard) &&
+            !(bool)Call(null, "TurnedRectContains", Area("ReferenceThumbnail"), -5f, exposedCard),
+            "exposed back card is distinct from the top card");
+        Click(story, exposedCard);
+        Check(Get(story, "makeupStep").ToString() == "Reference", "tapping the stack opens image selection");
+        Click(story, RectCall("ReferenceCard", 2).center);
+        Check((int)Get(story, "referenceLook") == 2 && (int)Call(null, "CountApplied", look) == 6,
+            "changing model preserves applied makeup");
+        Click(story, RectCall("CosmeticButton", 6).center);
+        Click(story, ((Rect)Call(null, "MapZone", mirror, zones[6])).center);
+        Click(story, Area("FinishMakeup").center);
+        Check(Get(story, "makeupStep").ToString() == "Reveal" &&
+              (int)Call(null, "MatchPercent", look, looks[2]) < 60, "finish accepts low match");
+        Check((bool)Get(story, "gaveReferenceAside"), "Lena reacts to selecting another reference after applying makeup");
+        Dialogue(story, 4);
+        var snapshot = (int[])look.Clone();
+        Call(story,"AdvancePhoto",1,10f);
+        Call(story,"AdvancePhoto",1,10f);
+        Check((float)Get(story,"photoElapsed")==0f,"first repaint and duplicate do not advance");
+        Call(story,"AdvancePhoto",2,10f);
+        Check((float)Get(story,"photoElapsed")<=0.08f,"long frame cannot skip camera");
+        Check(Get(story, "makeupStep").ToString() == "DevelopingPhoto" &&
+            Get(story, "dialogue") == null, "print development precedes suitcase dialogue");
+        var start = (Vector2)Call(null, "PhotoProgress", 0f);
+        var feed = (Vector2)Call(null, "PhotoProgress", 0.6f);
+        var develop = (Vector2)Call(null, "PhotoProgress", 1.65f);
+        var complete = (Vector2)Call(null, "PhotoProgress", 3.25f);
+        Check(start == Vector2.zero && feed.x > 0 && feed.x < 1 && feed.y == 0 &&
+             develop.x == 1 && develop.y > 0 && develop.y < 1 && complete == Vector2.one,
+             "print feeds out, then progressively develops");
+        Click(story, Area("ExitPhoto").center);
+        Check(!Flag("LenaHint") &&
+            Get(story, "makeupStep").ToString() == "DevelopingPhoto", "development cannot exit early");
+        for(int f=3; f<=90; f++) Call(story,"AdvancePhoto",f,0.05f);
+        Check(Get(story,"makeupStep").ToString()=="PhotoReview","reaches photo review");
+        Click(story, Area("ReplayPhoto").center);
+        Check(Get(story,"makeupStep").ToString()=="DevelopingPhoto" && (float)Get(story,"photoElapsed")==0f,"replay");
+        for(int f=91; f<=180; f++) Call(story,"AdvancePhoto",f,0.05f);
+        Check(Get(story, "makeupStep").ToString() == "PhotoReview" &&
+            Get(story, "dialogue") == null && Array.TrueForAll(snapshot, option => option >= 0),
+            "developed print waits in a separate review state");
+        Click(story, new Vector2(90, 90));
+        Check(Get(story, "makeupStep").ToString() == "PhotoReview", "click outside leaves the photo on screen");
+        Click(story, Area("ReviewedPrint").center);
+        Check(Get(story,"view").ToString()=="Snapshot","Polaroid into sisters scene");
+        Dialogue(story,2);
+        Call(story,"ClickMemory",Hit(story,"TicketOnTable","ticketArt"));
+        Check(Flag("Ticket"),"ticket");
+        Call(story,"CloseMemory");
+        Call(story,"CloseMemory");
+        Check(Flag("LenaHint"),"suitcase clue");
+        CameraPuzzle(story);
+        story=Open("GrandmaKitchen");
+        Check(((Array)Get(story,"fixtures")).Length>10,"kitchen fixtures");
+        Set(story,"kitchenPhase",Kind("KitchenPhase","LightStove"));
+        Call(story,"InteractStove",Kind("Spot","Stove"));
+        Check(Get(story,"view").ToString()=="Side","pan not a switch");
+        Call(story,"InteractStove",Kind("Spot","StoveControl"));
+        Check(Get(story,"view").ToString()=="Frying","knob");
+        Check(Get(story,"potatoShader") is Shader,"peeling shader");
+        Set(story,"oilInPan",true);
+        Set(story,"transitioning",false);
+        for(int i=0;i<10;i++){
+            Call(story,"Scoop");
+            Vector2 point=RectCall("PancakeArea",0).center;
+            Call(story,"UsePan",point);
+            Call(story,"TickPan",2.4f);
+            Set(story,"tool",Kind("Tool","Turner"));
+            Call(story,"UsePan",point);
+            Call(story,"TickPan",2f);
+            Call(story,"UsePan",point);
+            Call(story,"Plate");
+            Check((int)Get(story,"plated")==i+1,"plate "+(i+1));
+        }
+        Call(story,"FryClick",Area("KitchenAction").center);
+        Check(Get(story,"view").ToString()=="Meal","meal after ten");
+        ((IEnumerator)Call(story,"WriteRecipe")).MoveNext();
+        story=Open("NadyaRoom");
+        Check(Flag("Camera")&&Flag("GrandmaHint"),"kitchen preserves camera");
+        DrawerPuzzle(story);
+        Check(Flag("MotherEntered") && Get(story,"afterDialogue")!=null,"camera first starts mother");
+        EditorSceneManager.OpenScene("Assets/Scenes/AdmissionMemory.unity");
+        var mom=UnityEngine.Object.FindAnyObjectByType<AdmissionStory>();
+        var mt=typeof(AdmissionStory);
+        Check(mom!=null && (string)mt.GetField("returnSceneName",Flags).GetValue(mom)=="NadyaRoom","admission returns");
+        foreach(string name in new[]{"desk","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
+           Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
+        mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"End")});
+        story=Open("NadyaRoom");
+        ((IEnumerator)Call(story,"Start")).MoveNext();
+        Check(Get(story,"view").ToString()=="DemoEnd" && Flag("Camera") && Flag("Film"),"final scene");
+        Call(null,"ResetMemory");
+        Check(!AdmissionStory.Completed && !Flag("Film") && !Flag("Camera"),"reset");
+        story=Open("GrandmaKitchen");
+        ((IEnumerator)Call(story,"WriteRecipe")).MoveNext();
+        story=Open("NadyaRoom");
+        DrawerPuzzle(story);
+        Check(!Flag("MotherEntered"),"film alone does not end game");
+        Call(story,"StartSnapshot");
+        Dialogue(story,2);
+        Call(story,"CloseMemory");
+        CameraPuzzle(story);
+        Check(Flag("MotherEntered") && Get(story,"afterDialogue")!=null,"film first starts mother");
+        Debug.Log("UNITED COMPLETE");
+    }
+
+    static object Kind(string key,string id)=>Enum.Parse(StoryType.GetNestedType(key,Flags),id);
+    static void Set(NadyaStory s,string key,object val)=>StoryType.GetField(key,Flags).SetValue(s,val);
+    static bool Flag(string key){
+        var progress=Get(null,"progress");
+        return (bool)progress.GetType().GetField(key).GetValue(progress);
+    }
+    static Vector2 Hit(NadyaStory s,string rect,string art){
+        var r=rect=="DollArea" ? (Rect)StoryType.GetProperty(rect,Flags).GetValue(s) : Area(rect);
+        for(float y=r.y+3;y<r.yMax;y+=6)
+        for(float x=r.x+3;x<r.xMax;x+=6){
+            var point=new Vector2(x,y);
+            if((bool)Call(s,"SpriteContains",r,Get(s,art),point)) return point;
+        }
+        throw new Exception(art);
+    }
+    static void CameraPuzzle(NadyaStory s){
+        Call(s,"OpenMemory",Kind("Spot","Case"));
+        for(int i=0;i<3;i++)for(int j=0;j<new[]{3,1,7}[i];j++)
+            Call(s,"ClickMemory",RectCall("Wheel",i).center-Vector2.up*20);
+        Call(s,"ClickMemory",Area("Unlock").center);
+        Check(Flag("CaseOpen"),"combination");
+        Call(s,"ClickMemory",Area("ReplayFromPocket").center);
+        for(int i=1;i<=90;i++)Call(s,"AdvancePhoto",i,0.06f);
+        Click(s,Area("ExitPhoto").center);
+        Check(Get(s,"view").ToString()=="Case" && !Flag("Camera"),"replay returns to case");
+        Call(s,"ClickMemory",Hit(s,"Pocket","cameraArt"));
+        Check(Flag("Camera"),"camera");
+        Call(s,"CloseMemory");
+    }
+    static void DrawerPuzzle(NadyaStory s){
+        Call(s,"OpenMemory",Kind("Spot","Doll"));
+        for(int i=0;i<6;i++){
+            Set(s,"openedAt",Time.unscaledTime-2f);
+            Call(s,"ClickMemory",Hit(s,"DollArea","dollArt"));
+        }
+        Set(s,"openedAt",Time.unscaledTime-2f);
+        Call(s,"ClickMemory",Hit(s,"KeyOnDesk","keyArt"));
+        Check(Flag("Key"),"doll key");
+        Call(s,"CloseMemory");
+        Call(s,"OpenMemory",Kind("Spot","Dresser"));
+        Call(s,"ClickMemory",Hit(s,"DrawerKey","keyArt"));
+        Call(s,"ClickMemory",Area("DrawerLock").center);
+        Check(Flag("DrawerOpen"),"unlock drawer");
+        var pt=Hit(s,"PhotoPile","photosArt");
+        Call(s,"ClickMemory",pt);
+        Call(s,"MovePhotos",pt+Vector2.right*200,true);
+        Call(s,"ClickMemory",Hit(s,"FilmBox","filmArt"));
+        Check(Flag("Film"),"film");
+        Call(s,"CloseMemory");
+    }
+}

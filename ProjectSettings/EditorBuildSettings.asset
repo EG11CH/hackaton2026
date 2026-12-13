@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/GrandmaKitchen.unity
     guid: eddd3ee2003e434de4c3b91297415c60
+  - enabled: 1
+    path: Assets/Scenes/AdmissionMemory.unity
+    guid: 4db1599fc4119ff4d8086faa61d5a071
   m_configObjects: {}

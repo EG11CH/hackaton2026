@@ -13,9 +13,9 @@ namespace VseNaSvoihMestah
     public sealed partial class NadyaStory : MonoBehaviour
     {
         private enum Location { Bedroom, Kitchen }
-        private enum View { Side, Letter, Preparation, Grating, Frying, Meal }
-        private enum Spot { Letter, Drawer, Buffet, Cupboard, Fridge, Stool, Table, Stove, PanStorage, StoveControl }
-        private enum Item { Bowl, Grater, Potato, Onion, Egg, Flour, Salt, Potato2, Potato3, SourCream, Peeler, Spoon, Oil }
+        private enum View { Side, Letter, Preparation, Grating, Frying, Meal, Peeling, Writing, Palette, Snapshot, Ticket, Case, Doll, Dresser, Makeup, DemoEnd }
+        private enum Spot { Letter, Drawer, Buffet, Cupboard, Fridge, Stool, Table, Stove, PanStorage, StoveControl, Palette, Case, Doll, Dresser }
+        private enum Item { Bowl, Grater, Potato, Onion, Egg, Flour, Salt, Potato2, Potato3, Peeler, Spoon, Oil }
         private enum IngredientState { Raw, Washed, OnBoard, Peeled, Grated, Added }
 
         [Serializable]
@@ -110,7 +110,7 @@ namespace VseNaSvoihMestah
         private const string BedroomScene = "NadyaRoom";
         private const string KitchenScene = "GrandmaKitchen";
 
-        private static bool kitchenMemoryComplete;
+        private static Progress progress = new Progress();
         private View view;
         private float playerX;
         private bool facingLeft;
@@ -125,18 +125,26 @@ namespace VseNaSvoihMestah
         private AudioSource sounds;
 
         private bool IsBedroom => location == Location.Bedroom;
-        private bool HasDialogue => dialogue != null;
-        private bool SideControls => view == View.Side && !HasDialogue && !transitioning;
+        private bool HasDialogue => dialogue != null && dialogueIndex >= 0 && dialogueIndex < dialogue.Length;
+        private bool SideControls => page == Page.Closed && view == View.Side && !HasDialogue && !transitioning;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetMemory()
         {
-            kitchenMemoryComplete = false;
+            progress = new Progress();
+            AdmissionStory.Completed = false;
+            AdmissionStory.ChosenArgument = 0;
+            AdmissionStory.PickedWork = 2;
         }
 
         private void Awake()
         {
-            playerX = IsBedroom && kitchenMemoryComplete ? 980 : 335;
+            var shotek = Resources.Load<Font>("Shotek");
+            if (shotek == null && System.Array.IndexOf(Font.GetOSInstalledFontNames(), "Shotek") >= 0)
+                shotek = Font.CreateDynamicFontFromOSFont("Shotek", 24);
+            if (shotek != null && shotek.HasCharacter('Я')) interfaceFont = shotek;
+
+            playerX = IsBedroom && progress.GrandmaHint ? 980 : 335;
             if (Camera.main == null && GetComponentInChildren<Camera>() == null)
             {
                 var stageCamera = new GameObject("Story Camera").AddComponent<Camera>();
@@ -150,10 +158,20 @@ namespace VseNaSvoihMestah
 
             sounds = gameObject.AddComponent<AudioSource>();
             sounds.playOnAwake = false;
+            LoadFoley();
+            if (IsBedroom)
+            {
+                if (instantCameraArt == null) instantCameraArt = Resources.Load<Texture2D>("InstantCamera");
+                if (pocketArt == null) pocketArt = Resources.Load<Texture2D>("Pocket");
+                if (filmTinArt == null) filmTinArt = Resources.Load<Texture2D>("FilmTin");
+            }
         }
 
         private IEnumerator Start()
         {
+            atTitle = IsBedroom && !progress.GrandmaHint && !progress.LenaHint && !AdmissionStory.Completed;
+            if (atTitle) page = Page.Home;
+            if (IsBedroom && AdmissionStory.Completed) view = View.DemoEnd;
             yield return FadeTo(0);
             transitioning = false;
             if (!IsBedroom)
@@ -171,6 +189,7 @@ namespace VseNaSvoihMestah
             if (transitioning)
                 return;
 
+            if (HandlePages(Pointer(), ClickPressed(), EscapePressed(), ConfirmPressed())) return;
             if (HasDialogue)
             {
                 if (ConfirmPressed() || (ClickPressed() && ContinueArea.Contains(Pointer())))
@@ -178,16 +197,45 @@ namespace VseNaSvoihMestah
                 return;
             }
 
+            if (BackPressed())
+            {
+                if (openCabinet.HasValue)
+                    CloseStorage();
+                else if (view == View.Makeup && referencePreview)
+                    referencePreview = false;
+                else if (IsBedroom && view != View.Side && view != View.Makeup && view != View.DemoEnd)
+                    CloseMemory();
+                return;
+            }
+
             if (openCabinet.HasValue)
             {
-                if (ClickPressed())
+                if (ClickPressed() && !KitchenQuestArea.Contains(Pointer()))
                     HandleCabinetClick(Pointer());
                 return;
             }
 
             Vector2 pointer = Pointer();
+            if (movingPhotos)
+            {
+                MovePhotos(pointer, MouseHeld());
+                return;
+            }
             switch (view)
             {
+                case View.Makeup:
+                    UpdateMakeup(pointer);
+                    break;
+                case View.DemoEnd:
+                    if (ClickPressed() && ExitPhoto.Contains(pointer))
+                    {
+                        ResetMemory();
+                        SwitchScene(BedroomScene);
+                    }
+                    break;
+                case View.Peeling:
+                    UpdatePeeling(pointer);
+                    break;
                 case View.Side:
                     UpdateSide(pointer);
                     break;
@@ -199,6 +247,12 @@ namespace VseNaSvoihMestah
                     break;
                 case View.Frying:
                     UpdateFrying(pointer);
+                    break;
+                case View.Writing:
+                case View.Meal:
+                    break;
+                default:
+                    if (ClickPressed()) ClickMemory(pointer);
                     break;
             }
         }
@@ -212,8 +266,10 @@ namespace VseNaSvoihMestah
             moving = direction != 0;
             if (moving)
             {
+                float oldX = playerX;
                 facingLeft = direction < 0;
                 playerX = Mathf.Clamp(playerX + direction * walkSpeed * Time.unscaledDeltaTime, 78, Width - 78);
+                Footstep(playerX - oldX);
             }
 
             if (ClickPressed() && TryHotspot(pointer, out Hotspot spot))
@@ -222,10 +278,22 @@ namespace VseNaSvoihMestah
 
         private bool TryHotspot(Vector2 pointer, out Hotspot result)
         {
+            result = default;
+            if (!IsBedroom && KitchenQuestArea.Contains(pointer))
+                return false;
+            if (!IsBedroom && FindFixture(pointer, null, out Fixture f))
+            {
+                result = new Hotspot { Id = f.Id, Area = f.Area };
+                return true;
+            }
             if (hotspots != null)
             {
                 foreach (Hotspot spot in hotspots)
                 {
+                    if (Contents.ContainsKey(spot.Id) || (spot.Id == Spot.Doll && !progress.GrandmaHint))
+                        continue;
+                    if (spot.Id == Spot.Table && kitchenPhase != KitchenPhase.Search)
+                        continue;
                     if (spot.Id == Spot.Stool || !HotspotArea(spot).Contains(pointer))
                         continue;
                     if ((spot.Id == Spot.Stove || spot.Id == Spot.PanStorage || spot.Id == Spot.StoveControl)
@@ -250,28 +318,20 @@ namespace VseNaSvoihMestah
 
         private void Interact(Hotspot spot)
         {
-            if (Mathf.Abs(playerX - HotspotArea(spot).center.x) > interactionDistance)
+            Rect target = HotspotArea(spot);
+            bool atCabinet = standingOnStool && AtTable && spot.Id == Spot.Cupboard;
+            if (!atCabinet && Mathf.Abs(playerX - target.center.x) > interactionDistance + target.width / 2)
             {
                 ShowNotice("Подойди ближе");
                 return;
             }
 
-            if (spot.Id != Spot.Letter)
-            {
+            if (IsBedroom && (spot.Id == Spot.Palette || spot.Id == Spot.Letter))
+                VisitMemory(spot.Id);
+            else if (IsBedroom)
+                OpenMemory(spot.Id);
+            else
                 InteractKitchen(spot.Id);
-                return;
-            }
-
-            if (kitchenMemoryComplete)
-            {
-                Say(null, new DialogueLine("Надя", "Бабушкино письмо. Кассета в жестяной коробке у зеркала."));
-                return;
-            }
-
-            view = View.Letter;
-            PlaySound(paperSound);
-            Say(() => SwitchScene(KitchenScene),
-                new DialogueLine("Надя про себя", "Эта записка всегда была на кухне. Я её сюда утащила, когда решила, что уже всё умею."));
         }
 
         private void Say(Action next, params DialogueLine[] lines)
@@ -301,7 +361,7 @@ namespace VseNaSvoihMestah
 
         private void PlaySound(AudioClip clip)
         {
-            if (clip != null)
+            if (clip != null && sounds != null && soundLevel > 0)
                 sounds.PlayOneShot(clip);
         }
 
@@ -322,7 +382,7 @@ namespace VseNaSvoihMestah
         {
             float from = fade;
             float elapsed = 0;
-            float duration = Mathf.Max(0.01f, fadeDuration);
+            float duration = quietMotion ? 0.1f : Mathf.Max(0.01f, fadeDuration);
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
@@ -371,6 +431,15 @@ namespace VseNaSvoihMestah
             return Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame;
 #else
             return Input.GetMouseButtonUp(0);
+#endif
+        }
+
+        private static bool BackPressed()
+        {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+            return Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+#else
+            return Input.GetKeyDown(KeyCode.Escape);
 #endif
         }
 
