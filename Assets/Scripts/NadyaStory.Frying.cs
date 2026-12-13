@@ -5,8 +5,11 @@ namespace VseNaSvoihMestah
     public sealed partial class NadyaStory
     {
         private enum Tool { None, Spoon, Loaded, Turner }
-        private const int Goal = 10;
-        private const int FullBowl = 12;
+        private const int Goal = 6;
+        private const int FullBowl = Goal + 2;
+        private int burntCount;
+        private int quickFlips;
+        private bool warnedEarly;
         private const float BrownAfter = 2.2f;
         private const float FlipWindow = 3.2f;
         private const float SecondSideTime = 1.8f;
@@ -31,7 +34,12 @@ namespace VseNaSvoihMestah
                 if (pancakes[i] == PancakeStage.Empty || pancakes[i] == PancakeStage.Burnt) continue;
                 cooking[i] += dt;
                 if (pancakes[i] == PancakeStage.FirstSide && cooking[i] > BrownAfter + FlipWindow)
+                {
                     pancakes[i] = PancakeStage.Burnt;
+                    burntCount++;
+                    ShowNotice(burntCount == 1 ? "Бабушка: Ничего, сними этот лопаткой. Следующий переверни, когда появится золотая полоска."
+                        : "Бабушка: Давай пока по одному. Так за ними проще уследить.");
+                }
             }
         }
 
@@ -128,12 +136,18 @@ namespace VseNaSvoihMestah
                 }
                 else if (pancakes[i] == PancakeStage.FirstSide && cooking[i] >= BrownAfter)
                 {
+                    if (cooking[i] <= BrownAfter + .95f) quickFlips++;
                     pancakes[i] = PancakeStage.SecondSide;
                     cooking[i] = 0;
                 }
                 else if (pancakes[i] == PancakeStage.SecondSide && cooking[i] >= SecondSideTime)
                     onTurner = i;
-                else ShowNotice("Пусть ещё подрумянится");
+                else
+                {
+                    ShowNotice(warnedEarly ? "Пусть ещё подрумянится" :
+                        "Бабушка: Не торопись, Надюш. Видишь полоску? Подожди, пока дойдёт до края.");
+                    warnedEarly = true;
+                }
                 return;
             }
             if (tool != Tool.Loaded || !CanServe || portions == 0) return;
@@ -161,7 +175,10 @@ namespace VseNaSvoihMestah
             if (plated == Goal && panSound != null) panSound.Stop();
             tool = Tool.None;
             notice = null;
-            if (plated == 1) ShowNotice("Теперь можно жарить по два!");
+            if (plated == 1) ShowNotice("Бабушка: Первый готов! Теперь попробуй по два.");
+            if (plated == 3 && burntCount == 0)
+                ShowNotice(quickFlips >= 2 ? "Бабушка: Ну и ловко ты их подхватываешь! Я бы за тобой не поспела."
+                    : "Бабушка: Смотри, какая ровная корочка. Вот за это я люблю чугунную сковороду.");
             Refill();
         }
 
@@ -203,7 +220,7 @@ namespace VseNaSvoihMestah
                 var rect = new Rect(FryBowlArea.center - Vector2.one * size / 2, Vector2.one * size);
                 GUI.DrawTextureWithTexCoords(rect, batter, new Rect(0, 0, 1, 1));
             }
-            Text(new Rect(1215, 65, 310, 52), "В миске " + portions + " из 12", button, Ink);
+            Text(new Rect(1215, 65, 310, 52), "В миске " + portions + " из " + FullBowl, button, Ink);
             DrawSceneSprite(FrySpoonArea, spoonArt, canChoose &&
                 (tool == Tool.Spoon || tool == Tool.Loaded || SpriteContains(FrySpoonArea, spoonArt, p)));
             DrawSceneSprite(TurnerArea, turnerArt, canChoose && (tool == Tool.Turner || SpriteContains(TurnerArea, turnerArt, p)));
@@ -239,7 +256,7 @@ namespace VseNaSvoihMestah
                 if (tool == Tool.Loaded) Ellipse(new Rect(p.x - 16, p.y - 8, 41, 32), Cream);
                 if (onTurner >= 0) DrawSceneSprite(new Rect(p.x - 57, p.y - 49, 125, 98), friedPancake);
             }
-            DrawQuest("На тарелке " + plated + "/10", new[] { FryHint() });
+            DrawQuest("На тарелке " + plated + "/" + Goal, new[] { FryHint() });
             if (plated == Goal) DrawButton(KitchenAction, "К столу");
         }
 

@@ -196,7 +196,7 @@ namespace VseNaSvoihMestah
                 itemPage ? filmTinArt : mealIllustration);
             AlbumEntry(1,itemPage ? "Polaroid" : "Перед свиданием",
                 itemPage ? progress.Camera : progress.LenaHint,
-                itemPage ? "Лена помнила, в каком кармане он лежит." : "Лена тогда проводила меня до остановки.",
+                itemPage ? "Лена помнила, в каком кармане он лежит." : DateCaption(),
                 itemPage ? "Проверить чемодан у шкафа" : "Взять палетку у зеркала",
                 itemPage ? pocketArt : null);
             DrawDeskButton(AlbumBack, view == View.DemoEnd ? "К финалу" : "В комнату", Pointer());

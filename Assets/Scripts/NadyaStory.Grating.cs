@@ -44,6 +44,7 @@ namespace VseNaSvoihMestah
             if (fatigue >= 0.99999f)
             {
                 resting = restSeconds;
+                ShowNotice("Бабушка: Устала? Давай помедленнее, тёрка у нас острая.");
                 gratingInProgress = false;
             }
             if (gratedDistance < distancePerVegetable) return;

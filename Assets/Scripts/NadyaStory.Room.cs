@@ -25,6 +25,8 @@ namespace VseNaSvoihMestah
         private sealed class Progress
         {
             public int[] Look;
+            public DateOutfit Outfit;
+            public int DateAnswer = -1;
             public bool GrandmaHint;
             public bool LenaHint;
             public bool Ticket;
@@ -110,7 +112,11 @@ namespace VseNaSvoihMestah
                 view = View.Snapshot;
                 return;
             }
-            if (view == View.Snapshot) progress.LenaHint = true;
+            if (view == View.Snapshot)
+            {
+                StoryMusic.SetScene(false);
+                progress.LenaHint = true;
+            }
             view = View.Side;
             if (progress.MotherEntered || !progress.Camera || !progress.Film) return;
             progress.MotherEntered = true;
@@ -121,6 +127,7 @@ namespace VseNaSvoihMestah
 
         private void StartSnapshot()
         {
+            StoryMusic.SetScene(true);
             view = View.Snapshot;
             snapshotStarted = Time.unscaledTime;
             cameraInPocket = false;

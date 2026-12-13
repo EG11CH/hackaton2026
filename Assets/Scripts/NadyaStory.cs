@@ -158,6 +158,7 @@ namespace VseNaSvoihMestah
 
             sounds = gameObject.AddComponent<AudioSource>();
             sounds.playOnAwake = false;
+            StoryMusic.SetScene(!IsBedroom);
             LoadFoley();
             if (IsBedroom)
             {
@@ -380,6 +381,7 @@ namespace VseNaSvoihMestah
         private IEnumerator LoadScene(string sceneName)
         {
             transitioning = true;
+            StoryMusic.SetScene(sceneName != BedroomScene);
             yield return FadeTo(1);
             SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         }

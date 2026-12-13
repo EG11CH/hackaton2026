@@ -121,6 +121,8 @@ namespace VseNaSvoihMestah
         private void OnDestroy()
         {
             ReleasePotato();
+            foreach (var layer in cheekLayers) if (layer != null) Destroy(layer);
+            if (windowGlow != null) Destroy(windowGlow);
             if (coverShade != null) Destroy(coverShade);
             ReleaseMakeupDetails();
             if (circle != null)
@@ -399,16 +401,28 @@ namespace VseNaSvoihMestah
             return inside;
         }
 
+        private Texture2D familyPrint;
+        private float familyStarted = -1;
+
         private void DrawDemoEnd()
         {
             DrawWorkspaceBackground(roomBackground);
             Fill(Stage, new Color(0.16f, 0.09f, 0.06f, 0.73f));
-            var print = new Rect(273, 119, 420, 525);
-            DrawInstantPrint(print, 1, progress.Look);
-            DrawNotebookSlip(new Rect(744, 247, 577, 226));
-            Text(new Rect(774, 275, 527, 50), "Конец демоверсии", title, DeskInk);
-            Text(new Rect(774, 339, 505, 112),
-                "«Нашла! Сейчас приду. Только не зажигайте свечи без меня!»", body, DeskInk);
+            if (familyStarted < 0)
+            {
+                familyStarted = Time.unscaledTime;
+                familyPrint = Resources.Load<Texture2D>("FamilyPrint");
+                PlaySound(shutter);
+            }
+            float reveal = quietMotion ? 1 : Mathf.SmoothStep(0, 1, (Time.unscaledTime - familyStarted) / 2.2f);
+            var paper = new Rect(333, 35, 934, 694);
+            var image = new Rect(357, 59, 886, 591);
+            Matrix4x4 old = TurnDrawingAt(paper.center, -1.6f);
+            DrawPaper(paper);
+            GUI.DrawTexture(image, familyPrint);
+            if (reveal < 1) Fill(image, new Color(.21f, .16f, .18f, 1 - reveal));
+            Text(new Rect(346, 654, 908, 65), "Мой день рождения. Наконец-то все в кадре.", button, DeskInk);
+            GUI.matrix = old;
             DrawDeskButton(ExitPhoto, "Сыграть снова", Pointer());
         }
 

@@ -45,6 +45,7 @@ namespace VseNaSvoihMestah
 
         private void ApplyVolume()
         {
+            StoryMusic.SetLevel(soundLevel);
             if (sounds != null) sounds.volume = soundLevel / 4f;
             if (panSound != null) panSound.volume = soundLevel * 0.105f;
         }
@@ -143,6 +144,25 @@ namespace VseNaSvoihMestah
             Fill(Stage,new Color(0.08f,0.052f,0.034f,Mathf.SmoothStep(0,1,(memoryZoom-0.60f)/0.40f)));
         }
 
+        private Texture2D windowGlow;
+
+        private static Texture2D CreateWindowGlow()
+        {
+            var glow = new Texture2D(128, 128, TextureFormat.RGBA32, false)
+                { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < 128; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                float v = y / 127f;
+                float u = (x / 127f - .28f - .46f * v) / (.47f - .24f * v);
+                float soft = Mathf.SmoothStep(1, 0, Mathf.Abs(u));
+                float panes = .56f + .44f * Mathf.SmoothStep(0, 1, Mathf.Abs(Mathf.Sin(6 * u)));
+                glow.SetPixel(x, y, new Color(1, 1, 1, soft * panes * Mathf.Sin(v * Mathf.PI)));
+            }
+            glow.Apply(false, true);
+            return glow;
+        }
+
         private void DrawWindowLight()
         {
             if (quietMotion || roomBackground == null) return;
@@ -158,16 +178,24 @@ namespace VseNaSvoihMestah
                 float f = i/(float)bands;
                 float y = top + height*f;
                 float h = height/bands+0.65f;
-                float sway = Mathf.Sin(f*Mathf.PI)*Mathf.Sin(time*1.35f-2*f)*3.2f;
+                float breeze = Mathf.Sin(time * 1.26f - 2 * f) + .43f * Mathf.Sin(.64f * time + 5 * f);
+                float sway = Mathf.Sin(f * Mathf.PI) * breeze * (IsBedroom ? 5.5f : 3.2f);
                 GUI.DrawTextureWithTexCoords(new Rect(x,y,width,h),roomBackground,
                     new Rect((x-sway)/Width,1-(y+h)/Height,width/Width,h/Height));
+            }
+            if (IsBedroom)
+            {
+                if (windowGlow == null) windowGlow = CreateWindowGlow();
+                float sun = .12f + .043f * Mathf.Sin(time * .57f) + .02f * Mathf.Sin(time * .96f);
+                DrawTintedLayer(new Rect(869 + 11 * Mathf.Sin(time * .42f), 55, 775, 838),
+                    windowGlow, new Color(1, .84f, .52f, sun));
             }
             for (int i = 0; i < 28; i++)
             {
                 float phase = time * (0.020f + (i%5)*0.004f);
                 float t = Mathf.Repeat(i*0.618f+phase,1);
                 float px = 75 + (i*61)%208 + t*203 + Mathf.Sin(time*0.56f + i)*16;
-                float py = 225 + t*570;
+                float py = 225 + t*570 + 13 * Mathf.Sin(time * .38f + i * 1.9f);
                 float r = 2.1f + (i%3)*0.95f;
                 float alpha = Mathf.Sin(Mathf.PI*t)*(0.36f+0.20f*Mathf.Sin(time*1.2f+i));
                 Ellipse(new Rect(IsBedroom ? Width-px : px,py,r,r),new Color(1,0.90f,0.62f,alpha));

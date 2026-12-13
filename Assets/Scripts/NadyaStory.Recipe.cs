@@ -25,6 +25,9 @@ namespace VseNaSvoihMestah
         {
             view = View.Meal;
             Say(() => StartCoroutine(WriteRecipe()),
+                new DialogueLine("Бабушка", burntCount > 0 ? "А помнишь первый подгоревший? Посмотри, какие теперь золотистые!"
+                    : quickFlips >= 4 ? "Пока я за сметаной ходила, ты уже целую тарелку нажарила!"
+                    : "Вот и шесть. Садись ко мне, пока горячие."),
                 new DialogueLine("Надя", "Бабуль, запишешь мне рецепт? Я хочу потом сама приготовить."),
                 new DialogueLine("Бабушка", GrandmaClue));
         }

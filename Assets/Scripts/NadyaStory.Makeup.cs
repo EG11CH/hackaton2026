@@ -5,7 +5,7 @@ namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
-        private enum MakeupStep { Palette, Intro, Reference, Apply, Reveal, DevelopingPhoto, PhotoReview }
+        private enum MakeupStep { Palette, Intro, Reference, Apply, Reveal, Outfit, Phone, DevelopingPhoto, PhotoReview }
         private enum Cosmetic { Foundation, Concealer, Blush, Shadow, Lipstick, Liner, Lashes }
 
         private sealed class CosmeticOption
@@ -67,7 +67,7 @@ namespace VseNaSvoihMestah
         private static readonly Rect ReplayPhoto = new Rect(618, 689, 364, 54);
 
         private static readonly string[] ZoneHints =
-            { "на лицо", "под глазами", "на щёки", "на веки", "на губы", "на верхнее веко", "на ресницы" };
+            { "на лицо", "под глазами", "на скулы", "на веки", "на губы", "на верхнее веко", "на ресницы" };
 
         private static readonly Rect[] FaceZones =
         {
@@ -161,6 +161,7 @@ namespace VseNaSvoihMestah
 
         private void EnterMakeup()
         {
+            StoryMusic.SetScene(true);
             view = View.Makeup;
             makeupStep = MakeupStep.Palette;
             Say(() =>
@@ -196,12 +197,18 @@ namespace VseNaSvoihMestah
 
         private void UpdateMakeup(Vector2 pointer)
         {
+            if (makeupStep == MakeupStep.Outfit)
+            {
+                if (ClickPressed() || (closingPin && MouseReleased() && PinEnd.Contains(pointer)))
+                    ClickOutfit(pointer);
+                return;
+            }
             int hoveredTool = makeupStep == MakeupStep.Apply && !referencePreview ? ToolAt(pointer) : -1;
             for (int i = 0; i < toolLift.Length; i++)
             {
                 bool onTable = i == Options.Length ? appliedLook[activeCosmetic] >= 0
                     : !holdingTool || i != activeCosmetic;
-                bool hovered = onTable && i == hoveredTool;
+                bool hovered = onTable && i == hoveredTool && !LockedTool(i);
                 toolLift[i] = Mathf.MoveTowards(toolLift[i], hovered ? 1 : 0, Time.unscaledDeltaTime * 10);
             }
 
@@ -211,7 +218,11 @@ namespace VseNaSvoihMestah
 
         private void HandleMakeupClick(Vector2 pointer)
         {
-            if (makeupStep == MakeupStep.PhotoReview && ReplayPhoto.Contains(pointer))
+            if (makeupStep == MakeupStep.Outfit)
+                ClickOutfit(pointer);
+            else if (makeupStep == MakeupStep.Phone)
+                AnswerPhone(pointer);
+            else if (makeupStep == MakeupStep.PhotoReview && ReplayPhoto.Contains(pointer))
                 TakeMakeupPhoto();
             else if (makeupStep == MakeupStep.PhotoReview &&
                 (ReviewedPrint.Contains(pointer) || ExitPhoto.Contains(pointer)))
@@ -235,7 +246,7 @@ namespace VseNaSvoihMestah
                     referenceLook = i;
                     makeupStep = MakeupStep.Apply;
                     if (previousReference < 0)
-                        Say(null, new DialogueLine("Лена", "Возьми со стола тональный крем и нанеси его в зеркале. Остальные средства выбирай в любом порядке."));
+                        Say(null, new DialogueLine("Лена", "Сначала тон, потом консилер под глаза и румяна на скулы. Дальше как захочешь."));
                     else if (previousReference != i && !gaveReferenceAside && CountApplied(appliedLook) > 0)
                     {
                         gaveReferenceAside = true;
@@ -247,6 +258,15 @@ namespace VseNaSvoihMestah
             else if (makeupStep == MakeupStep.Apply)
                 ApplyMakeupClick(pointer);
         }
+
+        private int NextBase()
+        {
+            for (int i = 0; i <= (int)Cosmetic.Blush; i++)
+                if (appliedLook[i] < 0) return i;
+            return -1;
+        }
+
+        private bool LockedTool(int tool) => tool < Options.Length && NextBase() >= 0 && tool > NextBase();
 
         private void ApplyMakeupClick(Vector2 pointer)
         {
@@ -286,6 +306,7 @@ namespace VseNaSvoihMestah
                 {
                     makeupHistory.Push((activeCosmetic, appliedLook[activeCosmetic]));
                     appliedLook[activeCosmetic] = -1;
+                    holdingTool = false;
                     if (lastAppliedCosmetic == activeCosmetic)
                         lastAppliedCosmetic = -1;
                 }
@@ -298,6 +319,12 @@ namespace VseNaSvoihMestah
             }
             if (tool >= 0)
             {
+                if (LockedTool(tool))
+                {
+                    ShowLenaAside("Давай по порядку. Сейчас возьми " + CosmeticNames[NextBase()].ToLowerInvariant() + ".");
+                    return;
+                }
+                if (NextBase() >= 0) lenaAside = null;
                 if (holdingTool && activeCosmetic == tool)
                     holdingTool = false;
                 else
@@ -392,11 +419,12 @@ namespace VseNaSvoihMestah
             string reaction = MatchPercent(appliedLook, ReferenceLooks[referenceLook]) > 60
                 ? "Круто, очень похоже!"
                 : "Ты решила добавить своего, так даже интереснее!";
-            Say(TakeMakeupPhoto,
+            holdingTool = false;
+            Say(() => makeupStep = MakeupStep.Outfit,
                 new DialogueLine("Лена", reaction),
                 new DialogueLine("Лена", "Ну как?"),
                 new DialogueLine("Надя", "Всё ещё страшно. Но я уже хочу пойти."),
-                new DialogueLine("Лена", "Я с тобой до остановки дойду. Стой, только сфоткаю тебя."));
+                new DialogueLine("Лена", "А в чём пойдёшь? Давай разложим вещи. Я пока достану свои брошки."));
         }
 
         private void TakeMakeupPhoto()
@@ -482,6 +510,15 @@ namespace VseNaSvoihMestah
                 return InsidePath(FoundationPath, point);
             }
 
+            if (cosmetic == Cosmetic.Blush || cosmetic == Cosmetic.Concealer)
+            {
+                float x = (pointer.x - face.x) / face.width;
+                float y = (pointer.y - face.y) / face.height;
+                float t = StrokePosition(cosmetic, .493f - Mathf.Abs(x - .493f));
+                if (t < 0 || t > 1) return false;
+                Vector2 band = StrokeBand(cosmetic, t);
+                return Mathf.Abs(y - band.x) <= band.y + .008f;
+            }
             Rect zone = FaceZones[(int)cosmetic];
             return InEllipse(MapZone(face, zone), pointer)
                 || (PairedZone(cosmetic) && InEllipse(MapZone(face, OppositeZone(zone)), pointer));
@@ -495,6 +532,12 @@ namespace VseNaSvoihMestah
 
         private void DrawMakeup()
         {
+            if (makeupStep == MakeupStep.Outfit || makeupStep == MakeupStep.Phone)
+            {
+                DrawOutfit(Pointer());
+                if (makeupStep == MakeupStep.Phone) DrawPhone(Pointer());
+                return;
+            }
             if (makeupStep == MakeupStep.DevelopingPhoto)
             {
                 DrawPhotoDevelopment();
@@ -753,7 +796,11 @@ namespace VseNaSvoihMestah
                     slot.width + 4 * lift, slot.height + 3 * lift);
                 Matrix4x4 previous = TurnDrawingAt(icon.center, ToolAngles[i]);
                 DrawToolShadow(icon, i, lift);
+                Color original = GUI.color;
+                if (interactive && LockedTool(i)) GUI.color = new Color(1, 1, 1, 0.46f);
                 DrawToolIcon(icon, i);
+                GUI.color = original;
+                if (interactive && i == NextBase()) Border(icon, Cream, 2);
                 GUI.matrix = previous;
 
                 if (!wipe && appliedLook[i] >= 0)
@@ -818,7 +865,9 @@ namespace VseNaSvoihMestah
             int count = CountApplied(appliedLook);
             bool justApplied = !holdingTool && lastAppliedCosmetic >= 0
                 && Time.unscaledTime - lastApplicationTime < ApplicationFeedbackTime;
-            if (justApplied)
+            if (!holdingTool && NextBase() >= 0)
+                hint = "Возьми со стола " + CosmeticNames[NextBase()].ToLowerInvariant();
+            else if (justApplied)
                 hint = CosmeticNames[lastAppliedCosmetic] + " · нанесено";
             else if (count == Options.Length && !holdingTool)
                 hint = "Все средства нанесены";
@@ -873,10 +922,15 @@ namespace VseNaSvoihMestah
             var border = new Color32[pixelCount];
             var highlight = new Color32[pixelCount];
             Rect zone = FaceZones[(int)cosmetic];
-            Vector2[] path = cosmetic == Cosmetic.Foundation ? FoundationPath : OvalPath(zone);
+            bool cheek = cosmetic == Cosmetic.Blush || cosmetic == Cosmetic.Concealer;
+            Vector2[] path = cheek ? CheekPath(cosmetic) :
+                cosmetic == Cosmetic.Foundation ? FoundationPath : OvalPath(zone);
             PaintTargetPath(border, highlight, bounds, path);
             if (PairedZone(cosmetic))
-                PaintTargetPath(border, highlight, bounds, OvalPath(OppositeZone(zone)));
+            {
+                for (int i = 0; i < path.Length; i++) path[i].x = .986f - path[i].x;
+                PaintTargetPath(border, highlight, bounds, path);
+            }
 
             for (int i = 0; i < pixelCount; i++)
             {
@@ -949,6 +1003,13 @@ namespace VseNaSvoihMestah
                 }
 
                 tint.a *= visibility;
+                if (cosmetic == Cosmetic.Concealer || cosmetic == Cosmetic.Blush)
+                {
+                    int slot = cosmetic == Cosmetic.Blush ? 1 : 0;
+                    if (cheekLayers[slot] == null) cheekLayers[slot] = CreateCheekLayer(cosmetic);
+                    DrawTintedLayer(face, cheekLayers[slot], tint);
+                    continue;
+                }
                 DrawPigment(MapZone(face, zone), tint);
                 if (PairedZone(cosmetic))
                     DrawPigment(MapZone(face, OppositeZone(zone)), tint);
@@ -1076,6 +1137,60 @@ namespace VseNaSvoihMestah
             GUI.color = previous;
         }
 
+        private readonly Texture2D[] cheekLayers = new Texture2D[2];
+
+        // Coordinates run from temple to nose. Share the curve between paint, hint and hit test.
+        private static float StrokePosition(Cosmetic cosmetic, float inward) =>
+            cosmetic == Cosmetic.Blush ? (inward - .19f) / .237f : (inward - .225f) / .19f;
+
+        // Centre line and half-width, in normalized portrait coordinates.
+        private static Vector2 StrokeBand(Cosmetic cosmetic, float t)
+        {
+            float arc = Mathf.Sin(t * Mathf.PI);
+            return cosmetic == Cosmetic.Blush
+                ? new Vector2(.552f + .092f * t + .014f * arc, .033f + .04f * t)
+                : new Vector2(.505f + .012f * t + .032f * arc, .009f + .023f * t);
+        }
+
+        private static Vector2[] CheekPath(Cosmetic cosmetic)
+        {
+            var points = new Vector2[48];
+            bool blush = cosmetic == Cosmetic.Blush;
+            for (int i = 0; i < points.Length; i++)
+            {
+                float angle = 2 * Mathf.PI * i / points.Length;
+                float t = .5f + .48f * Mathf.Cos(angle);
+                Vector2 band = StrokeBand(cosmetic, t);
+                float x = blush ? .19f + .237f * t : .225f + .19f * t;
+                points[i] = new Vector2(x, band.x + band.y * Mathf.Sin(angle));
+            }
+            return points;
+        }
+
+        private static Texture2D CreateCheekLayer(Cosmetic cosmetic)
+        {
+            Rect bounds = FaceLayerBounds();
+            int w = (int)bounds.width, h = (int)bounds.height;
+            var pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + .5f) / w;
+                float v = 1 - (y + .5f) / h;
+                float inward = .493f - Mathf.Abs(u - .493f);
+                float t = StrokePosition(cosmetic, inward);
+                if (t <= 0 || t >= 1 || v < .49f || v > .72f) continue;
+                float arc = Mathf.Sin(t * Mathf.PI);
+                Vector2 band = StrokeBand(cosmetic, t);
+                float d = Mathf.Abs(v - band.x) / band.y;
+                if (d >= 1 || !InsidePath(FoundationPath, new Vector2(u, v))) continue;
+                float grain = .84f + .24f * Mathf.PerlinNoise(x * .42f, y * .53f);
+                float weight = Mathf.SmoothStep(1, 0, d) * arc * grain;
+                pixels[y * w + x] = new Color(1, 1, 1, weight);
+            }
+            return CreateFaceLayer(bounds, pixels);
+        }
+
         private static Texture2D CreateFoundationBrush()
         {
             Rect bounds = FaceLayerBounds();
@@ -1198,8 +1313,14 @@ namespace VseNaSvoihMestah
             Fill(print, Cream);
             var photo = MapZone(print, new Rect(0.056f, 0.047f, 0.888f, 0.79f));
             Fill(photo, new Color(0.54f, 0.66f, 0.60f));
-            float portraitWidth = photo.height * NadyaPortraitSize.x / NadyaPortraitSize.y;
-            var portrait = new Rect(photo.center.x - portraitWidth / 2, photo.y, portraitWidth, photo.height);
+            var clothes = look != null ? progress.Outfit : outfit;
+            bool dressed = clothes != null && clothes.Ready;
+            float portraitHeight = photo.height * (dressed ? .81f : 1);
+            float portraitWidth = portraitHeight * NadyaPortraitSize.x / NadyaPortraitSize.y;
+            float center = dressed ? photo.x + photo.width * .303f : photo.center.x;
+            var portrait = new Rect(center - portraitWidth / 2, photo.center.y - portraitHeight / 2, portraitWidth, portraitHeight);
+            if (dressed)
+                DrawEnsemble(MapZone(photo, new Rect(.61f, .07f, .38f, .86f)), clothes);
             DrawNadyaPortrait(portrait);
             DrawCosmeticLayers(portrait, look ?? appliedLook);
             DrawSmile(portrait, 1);

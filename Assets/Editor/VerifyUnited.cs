@@ -99,6 +99,8 @@ public static class VerifyUnited
         var looks = (int[][])Get(null, "ReferenceLooks");
         var zones = (Rect[])Get(null, "FaceZones");
         Rect mirror = Area("MirrorFace");
+        Click(story, RectCall("CosmeticButton", 4).center);
+        Check(!Held(story), "foundation before lipstick");
         Click(story, mirror.center);
         Check(!Held(story) && (int)Call(null, "CountApplied", look) == 0, "bare click cannot apply without holding a tool");
         Click(story, RectCall("CosmeticButton", 0).center);
@@ -108,8 +110,28 @@ public static class VerifyUnited
             "missed click displays a hint without blocking the held tool");
         Click(story, RectCall("CosmeticButton", 0).center);
         Check(!Held(story) && look[0] == -1, "clicking empty slot puts tool down");
-        for (int i = 0; i < zones.Length; i++)
+        foreach (string name in new[] {"Concealer", "Blush"})
         {
+            var mask = (Texture2D)Call(null, "CreateCheekLayer", Kind("Cosmetic", name));
+            Check(mask.GetPixelBilinear(.315f, name == "Blush" ? .385f : .455f).a > .4f &&
+                mask.GetPixelBilinear(.49f, .43f).a == 0 && mask.GetPixelBilinear(.31f, .525f).a == 0, name + " avoids nose and eyes");
+            UnityEngine.Object.DestroyImmediate(mask);
+        }
+        foreach (int i in new[] {0, 1, 2, 5, 3, 4, 6})
+        {
+            if (i < 3)
+            {
+                Click(story, RectCall("CosmeticButton", i + 1).center);
+                Check(!Held(story), "base order " + i);
+            }
+            if (i == 2)
+            {
+                Click(story, Area("UndoMakeup").center);
+                Click(story, RectCall("CosmeticButton", 2).center);
+                Check(!Held(story), "undo restores concealer requirement");
+                Click(story, RectCall("CosmeticButton", 1).center);
+                Click(story, ((Rect)Call(null, "MapZone", mirror, zones[1])).center);
+            }
             Click(story, RectCall("CosmeticButton", i).center);
             Check(Held(story) && (int)Get(story, "activeCosmetic") == i, "picked up tool " + i);
             var zone = (Rect)Call(null, "MapZone", mirror, zones[i]);
@@ -155,6 +177,26 @@ public static class VerifyUnited
               (int)Call(null, "MatchPercent", look, looks[2]) < 60, "finish accepts low match");
         Check((bool)Get(story, "gaveReferenceAside"), "Lena reacts to selecting another reference after applying makeup");
         Dialogue(story, 4);
+        Check(Get(story, "makeupStep").ToString() == "Outfit" && Resources.Load<Texture2D>("DateOutfit") != null, "date wardrobe after mirror");
+        foreach (int i in new[] {1, 3, 8}) Click(story, RectCall("WardrobeSlot", i).center);
+        Click(story, ((Rect)Call(null,"PinSite",Area("Ensemble"),0)).center);
+        Click(story, Area("PinEnd").center);
+        Click(story, Area("OutfitDone").center);
+        Check(Get(story,"dialogue") == null, "cannot photograph loose pin");
+        Click(story, Area("PinStart").center);
+        Click(story, Area("PinEnd").center);
+        Click(story, RectCall("WardrobeSlot", 2).center);
+        Click(story, Area("OutfitDone").center);
+        Check(Get(story,"dialogue") == null, "changing shirt unfastens pin");
+        Click(story, ((Rect)Call(null,"PinSite",Area("Ensemble"),2)).center);
+        Click(story, Area("PinStart").center);
+        Click(story, Area("PinEnd").center);
+        Click(story, Area("OutfitDone").center);
+        Dialogue(story, 2);
+        Check(Get(story, "makeupStep").ToString() == "Phone", "call follows wardrobe");
+        Click(story, RectCall("ReplyArea", 1).center);
+        Check(((string)Call(null, "DateCaption")).Contains("боялись"), "phone choice in album");
+        Dialogue(story, 3);
         var snapshot = (int[])look.Clone();
         Call(story,"AdvancePhoto",1,10f);
         Call(story,"AdvancePhoto",1,10f);
@@ -202,7 +244,18 @@ public static class VerifyUnited
         Check(Get(story,"potatoShader") is Shader,"peeling shader");
         Set(story,"oilInPan",true);
         Set(story,"transitioning",false);
-        for(int i=0;i<10;i++){
+        Check((int)Get(null,"Goal")==6,"six pancakes");
+        var first = RectCall("PancakeArea",0).center;
+        Call(story,"Scoop");
+        Call(story,"UsePan",first);
+        Set(story,"tool",Kind("Tool","Turner"));
+        Call(story,"UsePan",first);
+        Check((bool)Get(story, "warnedEarly"), "grandma notices early flip");
+        Call(story,"TickPan",6f);
+        Call(story,"TickPan",1f);
+        Check((int)Get(story,"burntCount")==1, "burn counted once");
+        Call(story,"UsePan",first);
+        for(int i=0;i<6;i++){
             Call(story,"Scoop");
             Vector2 point=RectCall("PancakeArea",0).center;
             Call(story,"UsePan",point);
@@ -214,8 +267,9 @@ public static class VerifyUnited
             Call(story,"Plate");
             Check((int)Get(story,"plated")==i+1,"plate "+(i+1));
         }
+        Check((int)Get(story,"quickFlips")==6,"quick flips recorded");
         Call(story,"FryClick",Area("KitchenAction").center);
-        Check(Get(story,"view").ToString()=="Meal","meal after ten");
+        Check(Get(story,"view").ToString()=="Meal","meal after six");
         ((IEnumerator)Call(story,"WriteRecipe")).MoveNext();
         story=Open("NadyaRoom");
         Check(Flag("Camera")&&Flag("GrandmaHint"),"kitchen preserves camera");
@@ -227,6 +281,12 @@ public static class VerifyUnited
         Check(mom!=null && (string)mt.GetField("returnSceneName",Flags).GetValue(mom)=="NadyaRoom","admission returns");
         foreach(string name in new[]{"desk","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
            Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
+        VerifyBrush(mom);
+        Check(Resources.Load<Texture2D>("FamilyPrint") != null && Resources.Load<Texture2D>("DateLooks") != null,
+            "family and full-length outfits imported");
+        foreach (var clip in new[] { "HomeAir", "MemoryAir", "Phone" })
+            Check(Resources.Load<AudioClip>("Foley/" + clip) is AudioClip audio &&
+                Mathf.Abs(audio.length - (clip == "Phone" ? 3f : 16f)) < .01f, "audio " + clip);
         mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"End")});
         story=Open("NadyaRoom");
         ((IEnumerator)Call(story,"Start")).MoveNext();
@@ -244,6 +304,36 @@ public static class VerifyUnited
         CameraPuzzle(story);
         Check(Flag("MotherEntered") && Get(story,"afterDialogue")!=null,"film first starts mother");
         Debug.Log("UNITED COMPLETE");
+    }
+
+    static void VerifyBrush(AdmissionStory mom)
+    {
+        var type = typeof(AdmissionStory);
+        int Covered() => (int)type.GetField("covered",Flags).GetValue(mom);
+        bool Ready() => (bool)type.GetProperty("WorkReady",Flags).GetValue(mom);
+        var canvas = (Rect)type.GetField("canvas",Flags).GetValue(mom);
+        void Stroke(float x, float y, bool first) =>
+            type.GetMethod("UpdatePaint",Flags).Invoke(mom, new object[]{canvas.position + new Vector2(x,y), first, true, false});
+        type.GetField("brushTaken",Flags).SetValue(mom,true);
+        type.GetField("paintLoaded",Flags).SetValue(mom,true);
+        for(int work=0; work<3; work++)
+        {
+            type.GetField("workIndex",Flags).SetValue(mom,work);
+            type.GetMethod("ResetCurrentWork",Flags).Invoke(mom,null);
+            Check(Covered()==0, "fresh paper " + work);
+            Stroke(12, 237, true);
+            int dab = Covered();
+            Stroke(12, 237, true);
+            Check(dab > 0 && dab == Covered() && !Ready(), "overlap cannot double count " + work);
+            Stroke(canvas.width - 12, 237, false);
+            Check(Covered() > dab * 4 && !Ready(), "fast brush interpolates " + work);
+            for (int y=24; y<canvas.height && !Ready(); y+=54)
+            {
+                Stroke(12,y,true);
+                Stroke(canvas.width - 12,y,false);
+            }
+            Check(Ready(), "freehand completes work " + work);
+        }
     }
 
     static object Kind(string key,string id)=>Enum.Parse(StoryType.GetNestedType(key,Flags),id);

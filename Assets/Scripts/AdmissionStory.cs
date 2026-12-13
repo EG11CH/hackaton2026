@@ -211,8 +211,14 @@ namespace VseNaSvoihMestah
         private bool paintLoaded;
         private int workIndex;
         private int placedCount;
-        private readonly bool[] stripRevealed = new bool[3];
-        private readonly float[] stripAlpha = new float[3];
+        private const int PaintWidth = 480, PaintHeight = 360;
+        private const float PaintGoal = .82f;
+        private Texture2D painted;
+        private readonly Color32[] strokes = new Color32[PaintWidth * PaintHeight];
+        private Vector2? previousDab;
+        private int covered;
+        private bool paintDirty;
+        private bool WorkReady => covered >= strokes.Length * PaintGoal;
         private bool workReadyNoticeShown;
         private bool draggingWork;
         private bool placingWork;
@@ -375,6 +381,7 @@ namespace VseNaSvoihMestah
 
         private void Awake()
         {
+            StoryMusic.SetScene(true);
             if (Camera.main == null && GetComponentInChildren<Camera>(true) == null)
             {
                 GameObject cameraObject = new GameObject("AdmissionStory Camera");
@@ -477,13 +484,7 @@ namespace VseNaSvoihMestah
 
             if (phase == Phase.PaintWorks && !placingWork)
             {
-                for (int i = 0; i < stripAlpha.Length; i++)
-                {
-                    if (stripRevealed[i])
-                        stripAlpha[i] = Mathf.MoveTowards(stripAlpha[i], 1f, dt / 0.35f);
-                }
-
-                if (AllStripsVisible() && !workReadyNoticeShown)
+                if (WorkReady && !workReadyNoticeShown)
                 {
                     workReadyNoticeShown = true;
                     SetNotice("Работа готова. Положи её в папку.");
@@ -582,7 +583,9 @@ namespace VseNaSvoihMestah
             if (placingWork)
                 return;
 
-            if (click && HitBrushJar(pointer))
+            // The jar and palette overlap the canvas edges. Once loaded, the brush owns the sheet.
+            bool onSheet = paintLoaded && canvas.Contains(pointer);
+            if (click && !onSheet && HitBrushJar(pointer))
             {
                 if (!brushTaken)
                 {
@@ -596,7 +599,7 @@ namespace VseNaSvoihMestah
                 return;
             }
 
-            if (click && HitPalette(pointer))
+            if (click && !onSheet && HitPalette(pointer))
             {
                 if (!brushTaken)
                     SetNotice("Сначала возьми кисть");
@@ -608,29 +611,23 @@ namespace VseNaSvoihMestah
                 return;
             }
 
-            if (!AllStripsVisible())
+            if (!WorkReady)
             {
-                if (click && canvas.Contains(pointer))
+                if (!canvas.Contains(pointer) || (!click && !held))
                 {
-                    if (!brushTaken)
-                    {
-                        SetNotice("Сначала возьми кисть");
-                        return;
-                    }
-                    if (!paintLoaded)
-                    {
-                        SetNotice("Сначала набери краску");
-                        return;
-                    }
-                    RevealStripAt(pointer);
+                    previousDab = null;
+                    return;
                 }
-
-                if (held && brushTaken && paintLoaded && canvas.Contains(pointer))
-                    RevealStripAt(pointer);
+                if (!brushTaken || !paintLoaded)
+                {
+                    if (click) SetNotice(brushTaken ? "Сначала набери краску" : "Сначала возьми кисть");
+                    return;
+                }
+                if (click) previousDab = null;
+                PaintStroke(pointer);
             }
             else
             {
-
                 if (click && canvas.Contains(pointer))
                 {
                     draggingWork = true;
@@ -658,16 +655,34 @@ namespace VseNaSvoihMestah
                 draggingWork = false;
         }
 
-        private void RevealStripAt(Vector2 pointer)
+        private void PaintStroke(Vector2 pointer)
         {
-            float relative = Mathf.Clamp01((pointer.x - canvas.x) / Mathf.Max(1f, canvas.width));
-            int strip = Mathf.Clamp(Mathf.FloorToInt(relative * 3f), 0, 2);
-            stripRevealed[strip] = true;
+            Vector2 point = new Vector2((pointer.x - canvas.x) * PaintWidth / canvas.width,
+                (canvas.yMax - pointer.y) * PaintHeight / canvas.height);
+            Vector2 start = previousDab ?? point;
+            int samples = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, point) / 9f));
+            for (int i = 1; i <= samples; i++)
+            {
+                Vector2 c = Vector2.Lerp(start, point, (float)i / samples);
+                for (int y = Mathf.Max(0, (int)c.y - 29); y <= Mathf.Min(PaintHeight - 1, (int)c.y + 29); y++)
+                for (int x = Mathf.Max(0, (int)c.x - 35); x <= Mathf.Min(PaintWidth - 1, (int)c.x + 35); x++)
+                {
+                    int n = y * PaintWidth + x;
+                    float dx = (x - c.x) / 35f, dy = (y - c.y) / 29f;
+                    float d = dx * dx + dy * dy;
+                    byte a = (byte)(255 * Mathf.Clamp01((1 - d) * 2.8f));
+                    if (a <= strokes[n].a) continue;
+                    if (strokes[n].a < 128 && a >= 128) covered++;
+                    strokes[n].a = a;
+                    paintDirty = true;
+                }
+            }
+            previousDab = point;
         }
 
         private void BeginPlaceWork()
         {
-            if (!AllStripsVisible() || placingWork)
+            if (!WorkReady || placingWork)
                 return;
 
             draggingWork = false;
@@ -695,18 +710,21 @@ namespace VseNaSvoihMestah
 
         private void ResetCurrentWork()
         {
-            for (int i = 0; i < 3; i++)
+            previousDab = null;
+            covered = 0;
+            workReadyNoticeShown = draggingWork = false;
+            Texture2D source = GetColorTexture(workIndex);
+            if (painted == null)
+                painted = new Texture2D(PaintWidth, PaintHeight, TextureFormat.RGBA32, false)
+                    { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < PaintHeight; y++)
+            for (int x = 0; x < PaintWidth; x++)
             {
-                stripRevealed[i] = false;
-                stripAlpha[i] = 0f;
+                Color32 color = source.GetPixelBilinear((x + .5f) / PaintWidth, (y + .5f) / PaintHeight);
+                color.a = 0;
+                strokes[y * PaintWidth + x] = color;
             }
-            workReadyNoticeShown = false;
-            draggingWork = false;
-        }
-
-        private bool AllStripsVisible()
-        {
-            return stripAlpha[0] >= 0.999f && stripAlpha[1] >= 0.999f && stripAlpha[2] >= 0.999f;
+            paintDirty = true;
         }
 
         private void UpdateMom(Vector2 pointer, bool click)
@@ -1009,7 +1027,7 @@ namespace VseNaSvoihMestah
                     break;
 
                 case DialogueNext.ArgumentMomLight:
-                    StartDialogue("Надя", "Это были окна.", DialogueNext.ArgumentNadyaWindowsReply);
+                    StartDialogue("Надя", PickedWork == 0 ? "Яблоки к утру уже сморщились." : PickedWork == 1 ? "Я боялась забыть нашу улицу." : "Это были окна.", DialogueNext.ArgumentNadyaWindowsReply);
                     break;
 
                 case DialogueNext.ArgumentNadyaWindowsReply:
@@ -1017,11 +1035,15 @@ namespace VseNaSvoihMestah
                     break;
 
                 case DialogueNext.ArgumentLookAtDaughter:
-                    StartDialogue("Мама", "А когда стипендию не дадут, ты что есть будешь? Нарисованные яблоки?", DialogueNext.ArgumentMomApples);
+                    StartDialogue("Мама", ChosenArgument == 0 ? "А если общежитие не дадут? До первой пары два часа на автобусе." :
+                        ChosenArgument == 1 ? "А если стипендии не будет, на что ты купишь материалы?" :
+                        "А если на практику берут только с опытом? Где ты его возьмёшь?", DialogueNext.ArgumentMomApples);
                     break;
 
                 case DialogueNext.ArgumentMomApples:
-                    StartDialogue("Надя", "Они хотя бы красивые.", DialogueNext.ArgumentNadyaApples);
+                    StartDialogue("Надя", ChosenArgument == 0 ? "Значит, буду рисовать пассажиров." :
+                        ChosenArgument == 1 ? "Я уже рисую открытки на заказ. Две продала." :
+                        "В булочной попросили нарисовать вывеску. По-моему, это уже практика.", DialogueNext.ArgumentNadyaApples);
                     break;
 
                 case DialogueNext.ArgumentNadyaApples:
@@ -1041,7 +1063,7 @@ namespace VseNaSvoihMestah
                     break;
 
                 case DialogueNext.ArgumentMotherOpens:
-                    StartDialogue("Мама", "Там ещё общежитие...", DialogueNext.ArgumentMomDorm);
+                    StartDialogue("Мама", ChosenArgument == 0 ? "Там ещё общежитие..." : ChosenArgument == 1 ? "А планшет..." : "А после выпуска...", DialogueNext.ArgumentMomDorm);
                     break;
 
                 case DialogueNext.ArgumentMomDorm:
@@ -1071,7 +1093,9 @@ namespace VseNaSvoihMestah
                     break;
 
                 case DialogueNext.MomSeesMotherCalls:
-                    StartDialogue("Мама", "Общежитие надо уточнить. И сколько стоит планшет. Позвоним завтра вместе.", DialogueNext.MomSeesMotherExplains);
+                    StartDialogue("Мама", ChosenArgument == 0 ? "Завтра узнаем насчёт комнаты. Давай я с тобой съезжу?" :
+                        ChosenArgument == 1 ? "Покажешь мне те открытки? А про планшеты в мастерской завтра вместе спросим." :
+                        "Принеси эскизы вывески. Я с хозяйкой булочной знакома, сходим вместе.", DialogueNext.MomSeesMotherExplains);
                     break;
 
                 case DialogueNext.MomSeesMotherExplains:
@@ -1146,7 +1170,9 @@ namespace VseNaSvoihMestah
                     break;
 
                 case SheetMoveCompletion.RoundTwoPushed:
-                    StartDialogue("Надя", "Ты хоть раз её видела? Я в четыре утра окна переделывала.", DialogueNext.ArgumentNadyaWindows);
+                    StartDialogue("Надя", PickedWork == 0 ? "Я до четырёх утра пыталась поймать блик на кувшине." :
+                        PickedWork == 1 ? "Я в четыре утра этот фонарь перерисовывала. Ты хоть раз смотрела?" :
+                        "Ты хоть раз её видела? Я в четыре утра окна переделывала.", DialogueNext.ArgumentNadyaWindows);
                     break;
 
                 case SheetMoveCompletion.ReturnForThirdPush:
@@ -1317,6 +1343,10 @@ namespace VseNaSvoihMestah
 
         private string GetSketchLine(int index)
         {
+            if (index == 0 && PickedWork != 2)
+                return PickedWork == 0 ? "Четыре утра. Один и тот же кувшин, шесть раз." : "Вот он, наш фонарь. И булочная ещё открыта.";
+            if (index == 1 && PickedWork != 2)
+                return PickedWork == 0 ? "Февраль. Это же моя скатерть с заплаткой." : "Февраль. Даже следы на снегу у крыльца.";
             switch (index)
             {
                 case 0:
@@ -1326,7 +1356,8 @@ namespace VseNaSvoihMestah
                 case 2:
                     return "Свет под дверью. А я думала, уроки.";
                 default:
-                    return "Всю зиму. А я считала, сколько стоит общежитие.";
+                    return ChosenArgument == 0 ? "Всю зиму. А я считала, сколько стоит общежитие." :
+                        ChosenArgument == 1 ? "Всю зиму. А я всё про цену планшета." : "Она уже работает. А я всё спрашиваю, кем будет.";
             }
         }
 
@@ -1392,6 +1423,7 @@ namespace VseNaSvoihMestah
 
         private IEnumerator FadeAndLeave()
         {
+            StoryMusic.SetScene(false);
             phaseTransitioning = true;
             yield return FadeTo(1f);
 
@@ -1569,20 +1601,20 @@ namespace VseNaSvoihMestah
             {
                 brushTaken ? "Кисть взята" : "Возьми кисть",
                 paintLoaded ? "Краска набрана" : "Набери краску",
-                "Закрась холст " + Mathf.Min(workIndex + 1, 3) + "/3"
+                WorkReady ? "Вложи работу в папку" : "Веди кистью по холсту · " + Mathf.FloorToInt(100 * covered / (strokes.Length * PaintGoal)) + "%"
             });
 
             if (!placingWork && placedCount < 3)
                 DrawPaintCanvas();
 
-            if (draggingWork && AllStripsVisible())
+            if (draggingWork && WorkReady)
             {
                 Vector2 pointer = pointerPosition;
                 Rect dragRect = new Rect(pointer.x - 115f, pointer.y - 86f, 230f, 172f);
                 DrawWorkOnRect(dragRect, GetColorTexture(workIndex), GetWorkName(workIndex), 0.88f);
             }
 
-            if (!AllStripsVisible() && canvas.Contains(pointerPosition))
+            if (!WorkReady && canvas.Contains(pointerPosition))
                 Border(canvas, Honey, 3f);
 
             DrawPortraits();
@@ -1925,20 +1957,17 @@ namespace VseNaSvoihMestah
             Fill(canvas, new Color(0.97f, 0.92f, 0.82f));
             DrawTexture(canvas, GetSketchTexture(workIndex), GetWorkName(workIndex) + " — эскиз", new Color(0.90f, 0.85f, 0.73f));
 
-            Texture2D colourTexture = GetColorTexture(workIndex);
-            float thirdWidth = canvas.width / 3f;
-            for (int i = 0; i < 3; i++)
+            if (WorkReady)
+                GUI.DrawTexture(canvas, GetColorTexture(workIndex));
+            else if (painted != null && Event.current.type == EventType.Repaint)
             {
-                if (stripAlpha[i] > 0f)
+                if (paintDirty)
                 {
-                    float stripX = canvas.x + i * thirdWidth;
-                    float actualWidth = i == 2 ? canvas.xMax - stripX : thirdWidth;
-                    Rect strip = new Rect(stripX, canvas.y, actualWidth, canvas.height);
-                    GUI.BeginGroup(strip);
-                    Rect alignedTexture = new Rect(canvas.x - stripX, 0f, canvas.width, canvas.height);
-                    DrawTextureWithAlpha(alignedTexture, colourTexture, GetWorkName(workIndex) + " — цвет", new Color(1f, 1f, 1f, stripAlpha[i]));
-                    GUI.EndGroup();
+                    painted.SetPixels32(strokes);
+                    painted.Apply(false);
+                    paintDirty = false;
                 }
+                GUI.DrawTexture(canvas, painted);
             }
 
             Border(canvas, new Color(0.30f, 0.20f, 0.13f, 0.85f), 2f);
@@ -2282,21 +2311,29 @@ namespace VseNaSvoihMestah
 
             Rect window = new Rect(r.x + 95f, r.y + 34f, 140f, 112f);
             Color line = Pencil;
-            Border(window, line, 3f);
+            if (PickedWork != 2)
+            {
+                // Details from the drawing that the player actually put on the table.
+                Rect detail = new Rect(r.center.x - 89, r.y + 21, 178, 134);
+                GUI.DrawTextureWithTexCoords(detail, GetSketchTexture(PickedWork),
+                    new Rect(.05f + index % 2 * .38f, .43f - index / 2 * .38f, .52f, .52f));
+                Border(detail, line, 1);
+            }
+            else Border(window, line, 3f);
 
-            if (index == 0)
+            if (PickedWork == 2 && index == 0)
             {
                 Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
                 Border(new Rect(window.x + 2f, window.center.y - 1.5f, window.width - 4f, 3f), line, 2f);
             }
-            else if (index == 1)
+            else if (PickedWork == 2 && index == 1)
             {
                 Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
                 Border(new Rect(window.x + 2f, window.y + window.height / 3f, window.width - 4f, 2f), line, 2f);
                 Border(new Rect(window.x + 2f, window.y + window.height * 2f / 3f, window.width - 4f, 2f), line, 2f);
                 Border(new Rect(window.x - 10f, window.y - 15f, window.width + 20f, 8f), line, 2f);
             }
-            else if (index == 2)
+            else if (PickedWork == 2 && index == 2)
             {
                 Rect leftShutter = new Rect(window.x - 25f, window.y + 5f, 20f, window.height - 5f);
                 Rect rightShutter = new Rect(window.xMax + 5f, window.y + 5f, 20f, window.height - 5f);
@@ -2307,7 +2344,7 @@ namespace VseNaSvoihMestah
                 Border(new Rect(window.center.x - 1f, window.y, 2f, window.height), line, 2f);
                 Border(new Rect(window.x, window.center.y - 1f, window.width, 2f), line, 2f);
             }
-            else
+            else if (PickedWork == 2)
             {
                 Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
                 Border(new Rect(window.x + 2f, window.center.y - 1.5f, window.width - 4f, 3f), line, 2f);
@@ -2483,9 +2520,10 @@ namespace VseNaSvoihMestah
 
         private void RefreshHoverStates(Vector2 pointer)
         {
-            hoverBrushJar = phase == Phase.PaintWorks && HitBrushJar(pointer);
-            hoverPalette = phase == Phase.PaintWorks && HitPalette(pointer);
-            bool folderCanHighlight = (phase == Phase.PaintWorks && AllStripsVisible()) || (phase == Phase.Submit && !folderTaken);
+            bool onSheet = paintLoaded && canvas.Contains(pointer);
+            hoverBrushJar = phase == Phase.PaintWorks && !onSheet && HitBrushJar(pointer);
+            hoverPalette = phase == Phase.PaintWorks && !onSheet && HitPalette(pointer);
+            bool folderCanHighlight = (phase == Phase.PaintWorks && WorkReady) || (phase == Phase.Submit && !folderTaken);
             hoverFolder = folderCanHighlight && HitFolder(pointer);
             hoverNadya = gateActive && gateType == GateType.Portrait && portraitGateTarget == Character.Nadya && HitPortrait(Character.Nadya, pointer);
             hoverMom = gateActive && gateType == GateType.Portrait && portraitGateTarget == Character.Mom && HitPortrait(Character.Mom, pointer);
@@ -2723,6 +2761,11 @@ namespace VseNaSvoihMestah
 
         private void OnDestroy()
         {
+            if (painted != null)
+            {
+                if (Application.isPlaying) Destroy(painted);
+                else DestroyImmediate(painted);
+            }
             foreach (KeyValuePair<Texture2D, Texture2D> entry in outlineCache)
             {
                 if (entry.Value == null)

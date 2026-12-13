@@ -1,0 +1,238 @@
+using UnityEngine;
+
+namespace VseNaSvoihMestah
+{
+    public sealed partial class NadyaStory
+    {
+        private sealed class DateOutfit
+        {
+            public int Top = -1, Bottom = -1, Pin = -1, Place = -1;
+            public bool Fastened;
+            public bool Ready => Top >= 0 && Bottom >= 0 && Pin >= 0 && Place >= 0 && Fastened;
+        }
+
+        private readonly DateOutfit outfit = new DateOutfit();
+        private Texture2D outfitArt;
+        private Texture2D dateLooks;
+        private AudioSource phoneBell;
+        private GUIStyle outfitHand;
+        private bool closingPin;
+        private static readonly Rect MirrorPane = new Rect(158, 102, 440, 704);
+        private static readonly Rect Ensemble = new Rect(187, 124, 382, 652);
+        private static readonly Rect OutfitDone = new Rect(1190, 756, 282, 64);
+        private static readonly Rect PinStart = new Rect(764, 757, 62, 62);
+        private static readonly Rect PinEnd = new Rect(1062, 757, 62, 62);
+        private static readonly string[] WardrobeNames = {
+            "Блузка с вышивкой", "Мягкий кардиган", "Тельняшка",
+            "Джинсовая юбка", "Голубые джинсы", "Юбка в цветочек",
+            "Ромашка", "Ласточка", "Вишенки"
+        };
+        // Tight rectangles on the original 1254 px illustration, measured from the top left.
+        private static readonly Rect[] Garments = {
+            new Rect(48,30,360,360), new Rect(448,30,359,360), new Rect(850,40,370,342),
+            new Rect(40,413,369,444), new Rect(510,410,228,448), new Rect(834,416,387,438),
+            new Rect(60,879,310,347), new Rect(410,890,398,332), new Rect(838,892,350,326)
+        };
+        private static Rect WardrobeSlot(int i) => new Rect(736 + 251 * (i % 3), 157 + 186 * (i / 3), 229, 174);
+        private static Rect PinSite(Rect area, int place) =>
+            MapZone(area, new Rect(.325f + .12f * place, place == 1 ? .27f : .22f, .11f, .064f));
+
+        private void ClickOutfit(Vector2 p)
+        {
+            for (int i = 0; i < Garments.Length; i++)
+            {
+                if (!WardrobeSlot(i).Contains(p)) continue;
+                if (i == outfit.Top || i == outfit.Bottom || i == outfit.Pin) return;
+                if (i < 3) outfit.Top = i;
+                else if (i < 6) outfit.Bottom = i;
+                else outfit.Pin = i;
+                if (i < 3 || i >= 6)
+                {
+                    outfit.Place = -1;
+                    outfit.Fastened = closingPin = false;
+                }
+                PlaySound(paperSound);
+                return;
+            }
+            if (outfit.Top < 0 || outfit.Bottom < 0 || outfit.Pin < 0) return;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!PinSite(Ensemble, i).Contains(p)) continue;
+                outfit.Place = i;
+                outfit.Fastened = closingPin = false;
+                return;
+            }
+            if (outfit.Place < 0) return;
+            if (!outfit.Fastened)
+            {
+                if (PinStart.Contains(p)) closingPin = true;
+                if (closingPin && PinEnd.Contains(p))
+                {
+                    outfit.Fastened = true;
+                    closingPin = false;
+                    PlaySound(makeupTap);
+                }
+                return;
+            }
+            if (!OutfitDone.Contains(p)) return;
+            progress.Outfit = outfit;
+            Say(BeginPhone,
+                new DialogueLine("Надя", "Лен, а брошку можно до завтра?"),
+                new DialogueLine("Лена", "Да носи сколько хочешь. Слышишь? Это, наверное, он."));
+        }
+
+        private static readonly string[] Replies = {
+            "Я уже выхожу. Встретимся у кинотеатра?",
+            "Я немного волнуюсь, если честно.",
+            "А давай сначала прогуляемся у реки?"
+        };
+        private static readonly string[] Responses = {
+            "У афиши. Я тут с таким огромным букетом, что ты меня точно узнаешь.",
+            "Я тоже. Я уже два раза набрал твой номер и положил трубку.",
+            "Давай! Подожду тебя у моста. До сеанса ещё целый час."
+        };
+        private static string DateCaption()
+        {
+            switch (progress.DateAnswer)
+            {
+                case 0: return "Из-за букета я сначала даже не увидела Артёма.";
+                case 1: return "Оказалось, мы оба боялись этого звонка.";
+                case 2: return "Мы так заболтались у реки, что едва успели в кино.";
+                default: return "Лена тогда проводила меня до остановки.";
+            }
+        }
+
+        private static Rect ReplyArea(int i) => new Rect(759, 375 + i * 92, 672, 73);
+
+        private void BeginPhone()
+        {
+            makeupStep = MakeupStep.Phone;
+            if (sounds == null) return;
+            phoneBell = gameObject.AddComponent<AudioSource>();
+            phoneBell.playOnAwake = false;
+            phoneBell.volume = sounds.volume * .55f;
+            phoneBell.clip = Resources.Load<AudioClip>("Foley/Phone");
+            if (phoneBell.clip != null) phoneBell.Play();
+        }
+
+        private void AnswerPhone(Vector2 point)
+        {
+            if (HasDialogue) return;
+            for (int i = 0; i < Replies.Length; i++)
+            {
+                if (!ReplyArea(i).Contains(point)) continue;
+                if (phoneBell != null) phoneBell.Stop();
+                progress.DateAnswer = i;
+                Say(TakeMakeupPhoto, new DialogueLine("Надя", Replies[i]),
+                    new DialogueLine("Артём", Responses[i]),
+                    new DialogueLine("Лена", "Вот теперь ты улыбаешься! Секундочку, я тебя сфотографирую."));
+                return;
+            }
+        }
+
+        private void DrawPhone(Vector2 p)
+        {
+            DrawPaper(new Rect(703, 79, 799, 746));
+            Text(new Rect(745, 153, 708, 58), "Звонит Артём", outfitHand, DeskAccent);
+            Text(new Rect(752, 234, 689, 98), "«Надь, привет! Это я. Ты уже готова?»", button, DeskInk);
+            if (!HasDialogue)
+                for (int i = 0; i < Replies.Length; i++)
+                    DrawDeskButton(ReplyArea(i), Replies[i], p);
+        }
+
+        private void DrawGarment(Rect box, int i)
+        {
+            if (i < 0) return;
+            if (outfitArt == null) outfitArt = Resources.Load<Texture2D>("DateOutfit");
+            if (outfitArt == null) return;
+            Rect src = Garments[i];
+            float scale = Mathf.Min(box.width / src.width, box.height / src.height);
+            Vector2 size = src.size * scale;
+            GUI.DrawTextureWithTexCoords(new Rect(box.center - size / 2, size), outfitArt,
+                new Rect(src.x / 1254, 1 - src.yMax / 1254, src.width / 1254, src.height / 1254));
+        }
+
+        private void DrawEnsemble(Rect area, DateOutfit set)
+        {
+            if (dateLooks == null) dateLooks = Resources.Load<Texture2D>("DateLooks");
+            int row = Mathf.Max(0, set.Top);
+            int column = set.Bottom < 0 ? 1 : set.Bottom - 3;
+            float h = Mathf.Min(area.height, area.width * 512 / 300);
+            var size = new Vector2(h * 300 / 512, h);
+            var figure = new Rect(area.center - size / 2, size);
+            // The illustrated columns are centred at x = 206, 512 and 818.
+            var uv = new Rect((56 + 306 * column) / 1024f, (2 - row) / 3f, 300 / 1024f, 1f / 3);
+            if (dateLooks != null) GUI.DrawTextureWithTexCoords(figure, dateLooks, uv);
+            if (set.Place >= 0)
+            {
+                Rect pin = PinSite(figure, set.Place);
+                DrawGarment(ResizeAtCenter(pin, .74f, .74f), set.Pin);
+            }
+        }
+
+        private void DrawOutfit(Vector2 p)
+        {
+            DrawWorkspaceBackground(roomBackground);
+            Fill(Stage, new Color(.13f,.08f,.06f,.65f));
+            // Standing mirror with a reflected slice of the bedroom and a brass inner rim.
+            Rect frame = new Rect(131, 75, 494, 758);
+            Fill(frame, new Color(.26f,.13f,.08f));
+            Border(frame, DeskPaperShade, 4);
+            Border(new Rect(147,91,462,726), Honey, 3);
+            GUI.DrawTextureWithTexCoords(MirrorPane, roomBackground, new Rect(.79f,.06f,-.31f,.88f));
+            Fill(MirrorPane, new Color(.86f,.86f,.74f,.57f));
+            Ellipse(new Rect(263,738,230,39), new Color(.18f,.12f,.09f,.32f));
+            Border(MirrorPane, DeskInk, 4);
+            DrawPaper(new Rect(703, 79, 799, 746));
+            if (outfitHand == null)
+            {
+                outfitHand = MakeStyle(32, FontStyle.Normal, TextAnchor.MiddleCenter);
+                if (writingFont != null) outfitHand.font = writingFont;
+            }
+            DrawEnsemble(Ensemble, outfit);
+            if (makeupStep == MakeupStep.Phone) return;
+            string hint = outfit.Top < 0 ? "Лена: Давай выберем верх. Что тебе нравится?"
+                : outfit.Bottom < 0 ? "Надя: Юбка или джинсы? Мы идём к реке."
+                : outfit.Pin < 0 ? "Лена: Выбери брошку. Ромашка от бабушки."
+                : outfit.Place < 0 ? "Лена: Куда приколем? Нажми на плюс."
+                : !outfit.Fastened ? "Лена: Я подержу, а ты застегни булавку."
+                : "Надя: Вот так мне нравится!";
+            Text(new Rect(717, 87, 771, 59), hint, outfitHand, DeskInk);
+            for (int i = 0; i < 9; i++)
+            {
+                Rect slot = WardrobeSlot(i);
+                bool chosen = i == outfit.Top || i == outfit.Bottom || i == outfit.Pin;
+                Fill(slot, chosen ? new Color(.78f,.81f,.68f) : Cream);
+                if (chosen || slot.Contains(p)) Border(slot, chosen ? DeskAccent : DeskPaperShade, 3);
+                DrawGarment(new Rect(slot.x + 12, slot.y + 7, slot.width - 24, 126), i);
+                Text(new Rect(slot.x, slot.y + 130, slot.width, 40), WardrobeNames[i], button, DeskInk);
+            }
+            if (outfit.Top >= 0 && outfit.Bottom >= 0 && outfit.Pin >= 0)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var site = PinSite(Ensemble, i);
+                    if (site.Contains(p) || outfit.Place < 0)
+                    {
+                        Ellipse(site, new Color(1,.96f,.82f,.75f));
+                        if (site.Contains(p)) DrawGarment(site, outfit.Pin);
+                        else Text(site, "+", button, DeskAccent);
+                    }
+                }
+            }
+            if (outfit.Place >= 0 && !outfit.Fastened)
+            {
+                Text(new Rect(728,715,430,39), "Проведи от петельки к замку", button, DeskInk);
+                Fill(new Rect(795,786,298,5), DeskPaperShade);
+                Ellipse(PinStart, DeskAccent);
+                Ellipse(new Rect(780,773,30,30), DeskPaper);
+                Fill(PinEnd, DeskAccent);
+                Text(PinEnd, "→", button, Cream);
+                if (closingPin) Fill(new Rect(795,784,Mathf.Clamp(p.x-795,0,298),8), DeskInk);
+            }
+            else
+                Text(new Rect(716,749,456,65), outfit.Ready ? "Брошка застёгнута" : "Нажми на вещь для примерки", button, DeskInk);
+            DrawDeskButton(OutfitDone, "Я готова", p, outfit.Ready);
+        }
+    }
+}
