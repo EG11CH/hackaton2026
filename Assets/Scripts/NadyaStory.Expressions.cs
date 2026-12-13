@@ -95,16 +95,16 @@ namespace VseNaSvoihMestah
             Color32 ink = liner < 0 ? new Color(0.38f, 0.21f, 0.15f) : Options[(int)Cosmetic.Liner][liner].Tint;
             for (int eye = 0; eye < 2; eye++)
             {
-                int start = eye == 0 ? 45 : 443;
+                int start = eye == 0 ? 34 : 424;
                 int dir = eye == 0 ? -1 : 1;
-                var edgePoints = new Vector2[178];
-                for (int i = 0; i <= 177; i++)
+                var edgePoints = new Vector2[214];
+                for (int i = 0; i < edgePoints.Length; i++)
                 {
-                    float t = i / 177f;
+                    float t = i / (float)(edgePoints.Length - 1);
                     float arc = 4*t*(1-t);
-                    float baseY = eye == 0 ? 91 + 9*t : 99 - 7*t;
-                    float top = baseY - 61 * arc - 6;
-                    float bottom = baseY + 22 * arc + 3;
+                    float baseY = eye == 0 ? 74 + 35*t : 112 - 38*t;
+                    float top = baseY - 44 * arc - 6;
+                    float bottom = baseY + 32 * arc + 3;
                     float edge = Mathf.Lerp(top, bottom, closed);
                     int x = start + i;
                     for (int y = (int)top - 8; y <= edge; y++)
@@ -122,7 +122,7 @@ namespace VseNaSvoihMestah
                 {
                     Vector2 point = edgePoints[i];
                     PaintSegment(pixels, bounds, edgePoints[i-1], point, liner < 0 ? 5 : 7, ink);
-                    if (lashes >= 0 && i > 14 && i < 167 && i % (lashes == 2 ? 18 : 26) == 0)
+                    if (lashes >= 0 && i > 14 && i < edgePoints.Length - 10 && i % (lashes == 2 ? 18 : 26) == 0)
                         PaintSegment(pixels, bounds, point, point + new Vector2(dir * 7, Mathf.Lerp(-14, 10, closed)), 2.5f, ink);
                 }
             }
@@ -166,7 +166,7 @@ namespace VseNaSvoihMestah
         private void DrawSmile(Rect portrait, float strength)
         {
             if (smile == null) smile = CreateSmile();
-            Rect area = MapZone(portrait, new Rect(380f/1119, (1016 - 14*strength)/1406, 360f/1119, (100+14*strength)/1406));
+            Rect area = MapZone(portrait, new Rect(380f/1119, (993 - 14*strength)/1406, 360f/1119, (100+14*strength)/1406));
             DrawTintedLayer(area, smile, new Color(1,1,1,strength));
         }
 

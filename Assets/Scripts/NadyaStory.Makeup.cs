@@ -51,11 +51,11 @@ namespace VseNaSvoihMestah
         private static readonly Rect[,] ReferenceColorZones =
         {
             { new Rect(0.24f, 0.506f, 0.18f, 0.086f), new Rect(0.274f, 0.379f, 0.163f, 0.054f),
-                new Rect(0.408f, 0.646f, 0.190f, 0.046f) },
+                new Rect(0.403f, 0.607f, 0.190f, 0.046f) },
             { new Rect(0.19f, 0.502f, 0.176f, 0.089f), new Rect(0.257f, 0.381f, 0.164f, 0.061f),
-                new Rect(0.399f, 0.651f, 0.190f, 0.047f) },
+                new Rect(0.397f, 0.612f, 0.190f, 0.047f) },
             { new Rect(0.163f, 0.517f, 0.198f, 0.090f), new Rect(0.225f, 0.378f, 0.201f, 0.063f),
-                new Rect(0.401f, 0.657f, 0.195f, 0.046f) }
+                new Rect(0.409f, 0.616f, 0.195f, 0.046f) }
         };
         private static readonly float[] ReferenceShadowStrength = { 0.24f, 0.49f, 0.64f };
         private const float PigmentRevealTime = 0.24f;
@@ -75,7 +75,7 @@ namespace VseNaSvoihMestah
             new Rect(0.252f, 0.512f, 0.143f, 0.052f),
             new Rect(0.228f, 0.572f, 0.156f, 0.084f),
             new Rect(0.243f, 0.423f, 0.143f, 0.035f),
-            new Rect(0.387f, 0.723f, 0.229f, 0.060f),
+            new Rect(0.394f, 0.710f, 0.218f, 0.058f),
             new Rect(0.235f, 0.448f, 0.160f, 0.052f),
             new Rect(0.222f, 0.435f, 0.179f, 0.060f)
         };
@@ -87,21 +87,19 @@ namespace VseNaSvoihMestah
         // These paths follow the skin boundary and upper eyelids in MakeupNadya.png.
         private static readonly Vector2[] FoundationPath =
         {
-            FacePoint(428, 329), FacePoint(444, 283), FacePoint(480, 267), FacePoint(518, 272),
-            FacePoint(556, 289), FacePoint(609, 268), FacePoint(647, 275), FacePoint(680, 318),
-            FacePoint(699, 409), FacePoint(719, 485), FacePoint(762, 548), FacePoint(823, 600),
-            FacePoint(866, 652), FacePoint(884, 738), FacePoint(883, 832), FacePoint(858, 929),
-            FacePoint(820, 1019), FacePoint(757, 1109), FacePoint(681, 1172), FacePoint(606, 1221),
-            FacePoint(550, 1244), FacePoint(493, 1235), FacePoint(405, 1189), FacePoint(326, 1128),
-            FacePoint(268, 1047), FacePoint(232, 959), FacePoint(211, 865), FacePoint(208, 770),
-            FacePoint(221, 684), FacePoint(257, 628), FacePoint(321, 584), FacePoint(384, 527),
-            FacePoint(421, 446)
+            FacePoint(471, 301), FacePoint(505, 284), FacePoint(549, 296), FacePoint(576, 306),
+            FacePoint(611, 284), FacePoint(643, 287), FacePoint(676, 336), FacePoint(686, 424),
+            FacePoint(674, 509), FacePoint(708, 555), FacePoint(778, 607), FacePoint(852, 667),
+            FacePoint(870, 717), FacePoint(861, 865), FacePoint(829, 990), FacePoint(752, 1116),
+            FacePoint(631, 1207), FacePoint(571, 1233), FacePoint(526, 1226), FacePoint(428, 1166),
+            FacePoint(312, 1064), FacePoint(250, 945), FacePoint(222, 833), FacePoint(220, 709),
+            FacePoint(248, 658), FacePoint(334, 586), FacePoint(427, 507), FacePoint(453, 417)
         };
 
         private static readonly Vector2[][] UpperLids =
         {
-            new[] { FacePoint(436, 696), FacePoint(356, 583), FacePoint(271, 683) },
-            new[] { FacePoint(665, 691), FacePoint(749, 584), FacePoint(833, 687) }
+            new[] { FacePoint(466, 709), FacePoint(381, 608), FacePoint(253, 674) },
+            new[] { FacePoint(643, 712), FacePoint(732, 608), FacePoint(855, 674) }
         };
 
         private static readonly Rect ReferenceThumbnail = new Rect(816, 63, 174, 215);
@@ -576,7 +574,7 @@ namespace VseNaSvoihMestah
                 DrawSmile(MirrorFace, Mathf.SmoothStep(0, 1, (Time.unscaledTime - smileStarted) / 0.72f));
             DrawMirrorGlass();
             DrawMirrorGlint();
-            GUI.DrawTexture(new Rect(67, 38, 684, 641), Art("MirrorRim"));
+            GUI.DrawTexture(new Rect(61, 38, 708, 670), Art("MirrorRim"));
             if (deskLight == null)
                 deskLight = CreateDeskLight();
             GUI.DrawTexture(Stage, deskLight);

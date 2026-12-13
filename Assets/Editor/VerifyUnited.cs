@@ -351,9 +351,14 @@ public static class VerifyUnited
         var mom=UnityEngine.Object.FindAnyObjectByType<AdmissionStory>();
         var mt=typeof(AdmissionStory);
         Check(mom!=null && (string)mt.GetField("returnSceneName",Flags).GetValue(mom)=="NadyaRoom","admission returns");
-        foreach(string name in new[]{"desk","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
+        foreach(string name in new[]{"desk","momRoom","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
            Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
         VerifyBrush(mom);
+        foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "OpenDoll"})
+            Check(Resources.Load<Texture2D>("Story/" + key) != null, "story texture " + key);
+        mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"MomRoom")});
+        foreach (string activity in new[] {"Phone","Calculator","Brochures"})
+            Check(!(bool)mt.GetField("momRoom"+activity+"Done",Flags).GetValue(mom), "fresh mom room " + activity);
         Check(Resources.Load<Texture2D>("FamilyPrint") != null && Resources.Load<Texture2D>("DateLooks") != null,
             "family and full-length outfits imported");
         foreach (var clip in new[] { "HomeAir", "MemoryAir", "Phone" })

@@ -174,7 +174,7 @@ namespace VseNaSvoihMestah
         {
             DrawWorkspaceBackground(roomBackground);
             Fill(Stage, new Color(.13f,.08f,.06f,.65f));
-            Rect rim = new Rect(78, 20, 600, 833);
+            Rect rim = new Rect(78, 30, 610, 840);
             // The reflective strip follows the curved opening inside the independent frame.
             for (int i = 0; i < 36; i++)
             {
