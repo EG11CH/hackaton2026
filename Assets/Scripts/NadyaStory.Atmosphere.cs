@@ -49,14 +49,31 @@ namespace VseNaSvoihMestah
             if (panSound != null) panSound.volume = soundLevel * 0.105f;
         }
 
-        private void Footstep(float distance)
+        private double walkStarted;
+        private int walkFrame;
+        private const int WalkFps = 10;
+
+        private void Footstep(float distance, double elapsed)
         {
             moving = Mathf.Abs(distance) > 0.001f;
-            if (!moving) return;
-            footDistance += Mathf.Abs(distance);
-            if (footDistance < StepLength) return;
-            // Keep the walk cycle in phase without playing a burst after a slow frame.
-            footDistance %= StepLength;
+            if (!moving)
+            {
+                walkFrame = 0;
+                return;
+            }
+            if (IsBedroom && walkFrames != null)
+            {
+                // Heel strikes are frames 1 and 3. Count crossings even if rendering skips a pose.
+                int previous = walkFrame;
+                walkFrame = (int)(elapsed * WalkFps + 1e-8);
+                if ((previous + 1) / 2 >= (walkFrame + 1) / 2) return;
+            }
+            else
+            {
+                footDistance += Mathf.Abs(distance);
+                if (footDistance < StepLength) return;
+                footDistance %= StepLength;
+            }
             rightFoot = !rightFoot;
             if (sounds == null || soundLevel == 0) return;
 

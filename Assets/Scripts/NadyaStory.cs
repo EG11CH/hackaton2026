@@ -161,6 +161,7 @@ namespace VseNaSvoihMestah
             LoadFoley();
             if (IsBedroom)
             {
+                LoadWalkFrames();
                 if (instantCameraArt == null) instantCameraArt = Resources.Load<Texture2D>("InstantCamera");
                 if (pocketArt == null) pocketArt = Resources.Load<Texture2D>("Pocket");
                 if (filmTinArt == null) filmTinArt = Resources.Load<Texture2D>("FilmTin");
@@ -185,6 +186,11 @@ namespace VseNaSvoihMestah
 
         private void Update()
         {
+            if (!moving)
+            {
+                walkStarted = Time.unscaledTimeAsDouble;
+                walkFrame = 0;
+            }
             moving = false;
             if (transitioning)
                 return;
@@ -269,7 +275,7 @@ namespace VseNaSvoihMestah
                 float oldX = playerX;
                 facingLeft = direction < 0;
                 playerX = Mathf.Clamp(playerX + direction * walkSpeed * Time.unscaledDeltaTime, 78, Width - 78);
-                Footstep(playerX - oldX);
+                Footstep(playerX - oldX, Time.unscaledTimeAsDouble - walkStarted);
             }
 
             if (ClickPressed() && TryHotspot(pointer, out Hotspot spot))

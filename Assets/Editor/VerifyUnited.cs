@@ -41,6 +41,19 @@ public static class VerifyUnited
             Check(Array.Exists(EditorBuildSettings.scenes, entry => entry.enabled && entry.path=="Assets/Scenes/"+scene+".unity"),"build scene "+scene);
         Call(null, "ResetMemory");
         var story = Open("NadyaRoom");
+        Call(story, "LoadWalkFrames");
+        var frames = (Texture2D[])Get(story, "walkFrames");
+        Check(frames != null && frames.Length == 4 && Array.TrueForAll(frames,
+            frame => frame != null && frame.width * 9 == frame.height * 16), "walk canvases imported");
+        for (int i = 0; i <= 4; i++)
+        {
+            Call(story, "Footstep", i < 2 ? 1f : -1f, i / 10.0);
+            Call(story, "Footstep", i < 2 ? 1f : -1f, i / 10.0 + 0.099);
+            Check(frames[(int)Get(story, "walkFrame") % frames.Length].name == "Walk0" + (i % 4 * 3)
+                && (bool)Get(story, "rightFoot") == (i == 1 || i == 2), "10 fps walk and heel strike " + i);
+        }
+        Call(story, "Footstep", 0f, 0.5);
+        Check(!(bool)Get(story, "moving") && (int)Get(story, "walkFrame") == 0, "idle at room boundary");
         Check(story != null && Get(story, "mirrorIllustration") is Texture2D desk &&
               Mathf.Abs(desk.width / (float)desk.height - 16f / 9) < 0.06f &&
               Get(story, "makeupNadyaArt") is Texture2D face && face.width >= 342 &&

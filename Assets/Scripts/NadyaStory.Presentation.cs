@@ -291,9 +291,33 @@ namespace VseNaSvoihMestah
             }
         }
 
+        private Texture2D[] walkFrames;
+
+        private void LoadWalkFrames()
+        {
+            var frames = new Texture2D[4];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                frames[i] = Resources.Load<Texture2D>("NadyaWalk/Walk0" + (3 * i));
+                if (frames[i] == null) return;
+            }
+            walkFrames = frames;
+        }
+
         private void DrawPerson(Texture2D portrait, float x, float floor, float height, bool flipped, bool walking, Color coat)
         {
             Ellipse(new Rect(x - height * 0.18f, floor - 8, height * 0.36f, 15), new Color(0.12f, 0.08f, 0.05f, 0.36f));
+            if (walking && portrait == adultNadya && walkFrames != null)
+            {
+                // Same hip anchor and scale across the original 2560 x 1440 canvases.
+                float width = height * 336f / 720f;
+                float bottom = walkFrame % 2 == 0 ? 1313f : 1317f;
+                var uv = new Rect((flipped ? 532f : 196f) / 2560f, (1440f - bottom) / 1440f,
+                    (flipped ? -336f : 336f) / 2560f, 720f / 1440f);
+                GUI.DrawTextureWithTexCoords(new Rect(x - width / 2, floor - height, width, height),
+                    walkFrames[walkFrame % walkFrames.Length], uv);
+                return;
+            }
             float bob = walking ? Mathf.Abs(Mathf.Sin(WalkPhase)) * 5 : 0;
             var bounds = new Rect(x - height * 0.31f, floor - height - bob, height * 0.62f, height);
             Matrix4x4 original = GUI.matrix;
