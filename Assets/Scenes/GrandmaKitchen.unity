@@ -45,14 +45,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   location: 1
-  roomBackground: {fileID: 2800000, guid: 0b5f2c55f5306f6a792649f8d7981514, type: 3}
+  roomBackground: {fileID: 2800000, guid: 24b92abc1aeb4d64bc4eb035c9e68134, type: 3}
   adultNadya: {fileID: 0}
   youngNadya: {fileID: 2800000, guid: 41cca47fa81efdaa7f593c208e2b2714, type: 3}
   grandmother: {fileID: 2800000, guid: 4f67193aafaac664154af282a8126463, type: 3}
   letterSprite: {fileID: 0}
   letterInHands: {fileID: 0}
   preparationBackground: {fileID: 2800000, guid: b1b345c104cd330a137d4af586ed8c71, type: 3}
-  mealIllustration: {fileID: 2800000, guid: fd0b7ff6ae009627a9576734a6db0807, type: 3}
+  mealIllustration: {fileID: 2800000, guid: c8616a5ba6a2473ea99cbcc1511c1090, type: 3}
   interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
   rawIngredientArt:
   - {fileID: 2800000, guid: 42638d09a473655cdec14d0600dcbdc3, type: 3}
@@ -407,11 +407,11 @@ MonoBehaviour:
     Area: {serializedVersion: 2, x: 458, y: 669, width: 560, height: 26}
   potatoShader: {fileID: 4800000, guid: a919b1fc5fa258cca118f57ca432d7bb, type: 3}
   batter: {fileID: 2800000, guid: 56ba22364c0050748d878ac57c521049, type: 3}
-  comfortableSpeed: 560
-  tiringSpeed: 1050
-  restSeconds: 1.65
-  distancePerVegetable: 1480
-  grandmaWriting: {fileID: 2800000, guid: c27636f668ac56a4b048fced13f6090c, type: 3}
+  comfortableSpeed: 800
+  tiringSpeed: 1650
+  restSeconds: 1.1
+  distancePerVegetable: 520
+  grandmaWriting: {fileID: 2800000, guid: 8a4dc7d2ea8f49d2858125b1a4843990, type: 3}
   walkSpeed: 320
   interactionDistance: 145
   fadeDuration: 0.44
@@ -454,10 +454,10 @@ MonoBehaviour:
   - Id: 6
     Area:
       serializedVersion: 2
-      x: 701
-      y: 471
-      width: 237
-      height: 66
+      x: 699
+      y: 473
+      width: 258
+      height: 28
   - Id: 7
     Area:
       serializedVersion: 2

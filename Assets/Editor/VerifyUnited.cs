@@ -147,12 +147,19 @@ public static class VerifyUnited
         for (int lipstick = 1; lipstick <= 3; lipstick++)
         {
             Click(story, RectCall("CosmeticButton", 4).center);
+            Check(!Held(story) && look[4] == lipstick - 1, "cannot overwrite lipstick");
+            Click(story, RectCall("CosmeticButton", 7).center);
+            Check(look[4] == -1, "wipe lipstick before changing");
+            Click(story, RectCall("CosmeticButton", 4).center);
             Click(story, RectCall("OptionButton", lipstick % 3).center);
             Click(story, ((Rect)Call(null, "MapZone", mirror, zones[4])).center);
+            if (lipstick == 2) Check(((string)Get(story, "lenaAside"))?.Contains("помаду") == true, "Lena suggests lipstick");
         }
         Check((int)Get(story, "lipstickRevisions") == 3 && look[4] == 0 &&
-            ((string)Get(story, "lenaAside")).Contains("помаду") && Get(story, "dialogue") == null,
+            Get(story, "dialogue") == null,
             "Lena reacts to lipstick experimentation without stopping play");
+        Click(story, RectCall("CosmeticButton", 6).center);
+        Click(story, RectCall("CosmeticButton", 7).center);
         Click(story, RectCall("CosmeticButton", 6).center);
         Click(story, RectCall("OptionButton", 1).center);
         Click(story, ((Rect)Call(null, "MapZone", mirror, zones[6])).center);
@@ -236,6 +243,15 @@ public static class VerifyUnited
         CameraPuzzle(story);
         story=Open("GrandmaKitchen");
         Check(((Array)Get(story,"fixtures")).Length>10,"kitchen fixtures");
+        Set(story,"kitchenPhase",Kind("KitchenPhase","ClearStove"));
+        Call(story,"InteractStove",Kind("Spot","Stove"));
+        Check(Get(story,"kitchenPhase").ToString()=="ClearStove","cannot reach pot from floor");
+        Set(story,"standingOnStool",true);
+        Set(story,"stoolPlace",Kind("StoolPlace","Table"));
+        Call(story,"InteractStove",Kind("Spot","Stove"));
+        Check(Get(story,"kitchenPhase").ToString()=="StorePot","pot reachable from stool");
+        Set(story,"standingOnStool",false);
+        Set(story,"stoolPlace",Kind("StoolPlace","Sink"));
         Set(story,"kitchenPhase",Kind("KitchenPhase","LightStove"));
         Call(story,"InteractStove",Kind("Spot","Stove"));
         Check(Get(story,"view").ToString()=="Side","pan not a switch");
@@ -244,32 +260,88 @@ public static class VerifyUnited
         Check(Get(story,"potatoShader") is Shader,"peeling shader");
         Set(story,"oilInPan",true);
         Set(story,"transitioning",false);
-        Check((int)Get(null,"Goal")==6,"six pancakes");
-        var first = RectCall("PancakeArea",0).center;
-        Call(story,"Scoop");
-        Call(story,"UsePan",first);
-        Set(story,"tool",Kind("Tool","Turner"));
-        Call(story,"UsePan",first);
-        Check((bool)Get(story, "warnedEarly"), "grandma notices early flip");
-        Call(story,"TickPan",6f);
-        Call(story,"TickPan",1f);
-        Check((int)Get(story,"burntCount")==1, "burn counted once");
-        Call(story,"UsePan",first);
-        for(int i=0;i<6;i++){
+        Check((int)Get(null,"Goal")==16 && (int)Get(story,"portions")==16,"sixteen portions");
+        int served = 0;
+        foreach (int batchSize in new[] {1,4,4,4,3})
+        {
+            for (int slot = 0; slot < batchSize; slot++)
+            {
+                Call(story,"Scoop");
+                Check((int)Get(story,"portions") == 16-served-slot-1, "scoop consumes one portion");
+                Call(story,"UsePan",RectCall("PancakeArea",slot).center);
+            }
             Call(story,"Scoop");
-            Vector2 point=RectCall("PancakeArea",0).center;
-            Call(story,"UsePan",point);
-            Call(story,"TickPan",2.4f);
+            Check((int)Get(story,"portions")==16-served-batchSize, "capacity or empty bowl");
             Set(story,"tool",Kind("Tool","Turner"));
-            Call(story,"UsePan",point);
+            Call(story,"UsePan",RectCall("PancakeArea",0).center);
+            Check((bool)Get(story,"warnedEarly"),"grandma notices early flip");
+            Call(story,"TickPan",2.4f);
+            for (int slot = 0; slot < batchSize; slot++)
+            {
+                Call(story,"UsePan",RectCall("PancakeArea",slot).center);
+                Check(Get(story,"tool").ToString()=="Turner","turner stays in hand");
+            }
             Call(story,"TickPan",2f);
-            Call(story,"UsePan",point);
-            Call(story,"Plate");
-            Check((int)Get(story,"plated")==i+1,"plate "+(i+1));
+            for (int slot = 0; slot < batchSize; slot++)
+            {
+                Call(story,"UsePan",RectCall("PancakeArea",slot).center);
+                Call(story,"Plate");
+                served++;
+                Check((int)Get(story,"plated")==served,"plate "+served);
+            }
         }
-        Check((int)Get(story,"quickFlips")==6,"quick flips recorded");
-        Call(story,"FryClick",Area("KitchenAction").center);
-        Check(Get(story,"view").ToString()=="Meal","meal after six");
+        Check((int)Get(story,"quickFlips")==16 && (int)Get(story,"portions")==0,"no refill");
+        Dialogue(story,1);
+        Check(Get(story,"kitchenPhase").ToString()=="FetchCream","sent for sour cream");
+        Set(story,"kitchenIntroComplete",true);
+        Call(story,"InteractKitchen",Kind("Spot","Fridge"));
+        Call(story,"HandleCabinetClick",Hit(story,"CreamArea","sourCream"));
+        Check(Get(story,"view").ToString()=="Meal","sour cream before meal");
+        for (int errors = 1; errors <= 6; errors++)
+        {
+            story=Open("GrandmaKitchen");
+            Set(story,"transitioning",false);
+            Set(story,"view",Kind("View","Frying"));
+            Set(story,"oilInPan",true);
+            Vector2 point=RectCall("PancakeArea",0).center;
+            for (int i=0;i<16;i++)
+            {
+                Call(story,"Scoop");
+                Call(story,"UsePan",point);
+                Set(story,"tool",Kind("Tool","Turner"));
+                if (i<errors)
+                {
+                    if (i==0)
+                    {
+                        Call(story,"TickPan",2.4f);
+                        Call(story,"UsePan",point);
+                    }
+                    Call(story,"TickPan",9f);
+                    Call(story,"TickPan",1f);
+                    Check((int)Get(story,"burntCount")==i+1, "burn counted once");
+                    if (i==5) break;
+                    Call(story,"UsePan",point);
+                }
+                else
+                {
+                    Call(story,"TickPan",2.4f);
+                    Call(story,"UsePan",point);
+                    Call(story,"TickPan",2f);
+                    Call(story,"UsePan",point);
+                    Call(story,"TickPan",10f);
+                    Call(story,"Plate");
+                }
+            }
+            if (errors==6)
+            {
+                Dialogue(story,1);
+                Check(Get(story,"view").ToString()=="GrandmaFrying","grandma takes over");
+                for (int f=0;f<170 && Get(story,"dialogue")==null;f++) Call(story,"AdvanceGrandma",.1f);
+            }
+            Check((int)Get(story,"plated")==16-errors && (int)Get(story,"portions")==0,"finite batter "+errors);
+            Dialogue(story,1);
+            Check(Get(story,"kitchenPhase").ToString()=="FetchCream","cream after losses "+errors);
+        }
         ((IEnumerator)Call(story,"WriteRecipe")).MoveNext();
         story=Open("NadyaRoom");
         Check(Flag("Camera")&&Flag("GrandmaHint"),"kitchen preserves camera");
@@ -361,6 +433,7 @@ public static class VerifyUnited
         for(int i=1;i<=90;i++)Call(s,"AdvancePhoto",i,0.06f);
         Click(s,Area("ExitPhoto").center);
         Check(Get(s,"view").ToString()=="Case" && !Flag("Camera"),"replay returns to case");
+        Set(s,"caseOpenedAt",Time.unscaledTime-1);
         Call(s,"ClickMemory",Hit(s,"Pocket","cameraArt"));
         Check(Flag("Camera"),"camera");
         Call(s,"CloseMemory");

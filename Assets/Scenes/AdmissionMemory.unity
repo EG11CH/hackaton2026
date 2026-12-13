@@ -286,7 +286,7 @@ MonoBehaviour:
     y: 120
     width: 740
     height: 555
-  dialogueFrame: {fileID: 2800000, guid: e01b75d508f665444b213b8719abe587, type: 3}
+  dialogueFrame: {fileID: 2800000, guid: b1c1a56c701ebd3d5aee8b0cb6121d8b, type: 3}
   frameSourcePx:
     serializedVersion: 2
     x: 47

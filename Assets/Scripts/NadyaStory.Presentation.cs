@@ -49,9 +49,22 @@ namespace VseNaSvoihMestah
             {
                 case View.Makeup: DrawMakeup(); break;
                 case View.DemoEnd: DrawDemoEnd(); break;
+                case View.Prologue:
+                    DrawWorkspaceBackground(Art(dialogueIndex < 2 ? "Birthday" : "Doorway"));
+                    break;
+                case View.Window:
+                    DrawWorkspaceBackground(Art("ViewOutside"));
+                    DrawButton(CabinetBack, "Назад");
+                    break;
                 case View.Letter:
                 case View.Writing:
                     DrawRecipe();
+                    break;
+                case View.Onion:
+                    DrawOnion();
+                    break;
+                case View.GrandmaFrying:
+                    DrawGrandmaFrying();
                     break;
                 case View.Peeling:
                     DrawPeeling();
@@ -120,6 +133,10 @@ namespace VseNaSvoihMestah
 
         private void OnDestroy()
         {
+            if (shadowLayer != null) Destroy(shadowLayer);
+            ReleaseOnion();
+            if (flourPile != null) Destroy(flourPile);
+            if (saltPile != null) Destroy(saltPile);
             ReleasePotato();
             foreach (var layer in cheekLayers) if (layer != null) Destroy(layer);
             if (windowGlow != null) Destroy(windowGlow);
@@ -187,15 +204,18 @@ namespace VseNaSvoihMestah
                 DrawFixtures(null, pointer, canHover);
                 Vector2 feet = StoolFeet;
                 if (pullingStool && !standingOnStool && Vector2.Distance(pointer, stoolGrab) > 24)
-                    feet.x = Mathf.Clamp(pointer.x, buffetStool.x, movedStool.x);
+                    feet.x = Mathf.Clamp(pointer.x, 102, movedStool.x);
                 DrawStool(feet, canHover && SpriteContains(StoolArea(feet), stoolArt, pointer));
                 if (tableSet)
                     DrawSetTable();
 
-                DrawPerson(grandmother, 1170, FloorY - 5, 394, true, false, new Color(0.52f, 0.30f, 0.27f));
-                Texture2D child = standingOnStool && childBack != null ? childBack : youngNadya;
+                if (kitchenPhase < KitchenPhase.PlacePan)
+                    DrawSceneSprite(HangingPan, Art("PanHook"));
+                float step = kitchenPhase == KitchenPhase.PlacePan ? Mathf.Sin(panMove * Mathf.PI) : 0;
+                DrawPerson(grandmother, 1220 - 83 * step, FloorY - 5, 394, true, step > .1f, new Color(0.52f, 0.30f, 0.27f));
+                Texture2D child = standingOnStool && !AtWindow && childBack != null ? childBack : youngNadya;
                 float floor = standingOnStool ? StoolArea(StoolFeet).y + 13 : FloorY + 9;
-                DrawPerson(child, playerX, floor, 304, !standingOnStool && facingLeft, moving, new Color(0.40f, 0.47f, 0.32f));
+                DrawPerson(child, playerX, floor, 304, standingOnStool ? AtWindow : facingLeft, moving, new Color(0.40f, 0.47f, 0.32f));
                 DrawSideStove(canHover, pointer);
                 if (kitchenIntroComplete)
                     DrawKitchenTasks();
@@ -220,19 +240,35 @@ namespace VseNaSvoihMestah
             }
             if (kitchenPhase == KitchenPhase.StorePot && !openCabinet.HasValue)
                 DrawSceneSprite(new Rect(playerX - 56, FloorY - 189, 112, 90), stovePot);
-            if (kitchenPhase == KitchenPhase.TakePan)
-                DrawSceneSprite(FindArea(Spot.PanStorage), panSide, canHover && SpriteContains(FindArea(Spot.PanStorage), panSide, pointer));
-            if (kitchenPhase == KitchenPhase.LightStove)
-                DrawSceneSprite(FindArea(Spot.Stove), panSide);
+            if (kitchenPhase == KitchenPhase.PlacePan)
+            {
+                float t = Mathf.SmoothStep(0, 1, panMove);
+                Vector2 pos = Vector2.Lerp(HangingPan.center, PanOnStove.center, t);
+                pos.y -= Mathf.Sin(t * Mathf.PI) * 32;
+                var old = TurnDrawingAt(pos, 90 * t);
+                float height = Mathf.Lerp(HangingPan.height, 210, t);
+                float width = Mathf.Lerp(HangingPan.width, 68, t);
+                GUI.DrawTexture(new Rect(pos.x - width / 2, pos.y - height / 2, width, height), Art("PanHook"));
+                GUI.matrix = old;
+            }
+            if (kitchenPhase >= KitchenPhase.LightStove) DrawPanOnStove();
+        }
+
+        private static readonly Rect PanOnStove = new Rect(950, 424, 221, 68);
+        private void DrawPanOnStove()
+        {
+            GUI.DrawTextureWithTexCoords(PanOnStove, panSide, SpriteUv(panSide));
         }
 
         private void DrawKitchenFixtureOutline(Spot spot)
         {
             switch (spot)
             {
+                case Spot.Window:
+                    if (standingOnStool && AtWindow) OutlineRectangle(new Rect(0, 125, 165, 380));
+                    break;
                 case Spot.Table:
-                    Trace(new Vector2(702, 473), new Vector2(950, 473), new Vector2(957, 489),
-                        new Vector2(957, 501), new Vector2(699, 501), new Vector2(698, 485));
+                    OutlineRectangle(FindArea(Spot.Table));
                     break;
                 case Spot.StoveControl:
                     for (int i = 0; i < 5; i++)
@@ -378,6 +414,13 @@ namespace VseNaSvoihMestah
         {
             DrawSceneSprite(new Rect(734, 434, 67, 45), bowlArt);
             DrawSceneSprite(new Rect(806, 417, 45, 59), graterArt);
+            if (mixFinished)
+            {
+                DrawSceneSprite(new Rect(855, 448, 40, 26), eggShell);
+                DrawSceneSprite(new Rect(886, 419, 37, 54), ItemTexture(Item.Flour));
+                DrawSceneSprite(new Rect(925, 431, 28, 43), ItemTexture(Item.Salt));
+                return;
+            }
             DrawSceneSprite(new Rect(856, 448, 32, 24), ItemTexture(Item.Potato));
             DrawSceneSprite(new Rect(881, 449, 31, 24), ItemTexture(Item.Potato2));
             DrawSceneSprite(new Rect(903, 440, 32, 24), ItemTexture(Item.Potato3));
@@ -454,14 +497,13 @@ namespace VseNaSvoihMestah
         {
             switch (kitchenPhase)
             {
-                case KitchenPhase.ClearStove: return standingOnStool || AtTable
-                    ? "Слезь и отодвинь табурет от ящика."
-                    : "Сними кастрюлю с плиты.";
+                case KitchenPhase.FetchCream: return "Достань сметану из холодильника.";
+                case KitchenPhase.ClearStove: return standingOnStool && AtTable
+                    ? "Сними кастрюлю с плиты." : "Встань на табурет у стола.";
                 case KitchenPhase.StorePot: return openCabinet == Spot.Drawer
                     ? "Поставь кастрюлю в центр ящика."
-                    : "Открой нижний ящик для кастрюли.";
-                case KitchenPhase.TakePan: return "Возьми сковороду справа от плиты.";
-                case KitchenPhase.PlacePan: return "Поставь сковороду на плиту.";
+                    : AtTable ? "Слезь и отодвинь табурет." : "Открой нижний ящик для кастрюли.";
+                case KitchenPhase.PlacePan: return "Бабушка ставит сковороду.";
                 case KitchenPhase.LightStove: return "Нажми на ручку конфорки.";
                 default: return "Подойди к плите.";
             }
@@ -478,7 +520,7 @@ namespace VseNaSvoihMestah
         private void DrawQuestPaper(Rect area)
         {
             if (questPanel != null)
-                GUI.DrawTexture(area, questPanel, ScaleMode.StretchToFill, true);
+                StoryPaper.Panel(area, questPanel);
             else
                 Fill(area, Cream);
         }
@@ -510,10 +552,14 @@ namespace VseNaSvoihMestah
                 Ellipse(new Rect(608, 449, 358, 86), new Color(0.99f, 0.83f, 0.52f, over ? 0.75f : 0.39f));
                 DrawSceneSprite(new Rect(pointer.x - 117, pointer.y - 143, 234, 180), stovePot);
             }
-            else if (spot == Spot.Drawer && kitchenPhase >= KitchenPhase.TakePan)
+            else if (spot == Spot.Drawer && kitchenPhase >= KitchenPhase.PlacePan)
                 DrawSceneSprite(PotInDrawer, stovePot);
             if (spot == Spot.Fridge)
-                DrawSceneSprite(new Rect(792, 569, 153, 99), sourCream);
+            {
+                bool hovered = kitchenPhase == KitchenPhase.FetchCream && SpriteContains(CreamArea, sourCream, pointer);
+                DrawSceneSprite(CreamArea, sourCream, hovered);
+                if (hovered) DrawHoverName(pointer, "Сметана");
+            }
             DrawKitchenTasks();
 
             foreach (Item item in Contents[spot])
@@ -644,11 +690,29 @@ namespace VseNaSvoihMestah
             return texture.GetPixelBilinear(u, v).a > 0.30f;
         }
 
+        private void DrawRunningWater()
+        {
+            float t = Time.unscaledTime;
+            const float x = 304;
+            const float y = 329;
+            Color sheen = new Color(.8f, .94f, 1, .72f);
+            Fill(new Rect(x - 6, y, 13, 144), new Color(.62f,.83f,.94f,.52f));
+            for (int i = 0; i < 10; i++)
+            {
+                float f = Mathf.Repeat(t * 3 + i * .31f, 1);
+                Fill(new Rect(x - 5 + i % 4 * 3, y + f * 132, 2, 14), sheen);
+                float dx = (i % 2 == 0 ? 1 : -1) * (18 + i * 4) * f;
+                Ellipse(new Rect(x + dx, y + 145 - 84 * f * (1 - f), 5, 7), sheen);
+            }
+            Ellipse(new Rect(x - 32, y + 139, 64, 12), new Color(.82f,.92f,1,.43f));
+        }
+
         private void DrawPreparation()
         {
             DrawWorkspaceBackground(preparationBackground);
+            if (Time.unscaledTime < waterUntil) DrawRunningWater();
             Vector2 pointer = Pointer();
-            bool active = !HasDialogue && !mixFinished;
+            bool active = !HasDialogue && !mixFinished && stirFinish <= 0;
             DrawBowl(BowlArea, active && draggedIngredient.HasValue && SpriteContains(BowlArea, BowlTexture(), pointer));
 
             foreach (Item item in Vegetables)
@@ -676,19 +740,31 @@ namespace VseNaSvoihMestah
             DrawSceneSprite(GraterArea, graterArt, active && gratedCount == 0 && SpriteContains(GraterArea, graterArt, pointer));
             if (draggedIngredient != Item.Peeler && gratedCount == 0)
                 DrawSceneSprite(PeelerArea, peelerArt, active && SpriteContains(PeelerArea, peelerArt, pointer));
-            if (draggedIngredient != Item.Spoon)
+            bool stirring = stirFinish > 0 || (draggedIngredient == Item.Spoon && BowlArea.Contains(pointer));
+            if (stirring)
+            {
+                float turns = Mathf.Clamp01(mixingDistance / StirLength) + (stirFinish > 0 ? 1 - stirFinish / StirDuration : 0);
+                float angle = turns * Mathf.PI * 2;
+                Vector2 head = BowlArea.center + new Vector2(Mathf.Sin(angle) * 55, Mathf.Cos(angle) * 45);
+                Matrix4x4 old = TurnDrawingAt(head, 206 + 22 * Mathf.Sin(angle));
+                DrawSceneSprite(new Rect(head.x - 34, head.y - 27, 68, 182), spoonArt);
+                GUI.matrix = old;
+            }
+            else if (draggedIngredient != Item.Spoon)
                 DrawSceneSprite(SpoonArea, spoonArt, active && ReadyToMix() && SpriteContains(SpoonArea, spoonArt, pointer));
 
-            if (draggedIngredient.HasValue)
+            if (draggedIngredient.HasValue && !stirring)
             {
                 Item item = draggedIngredient.Value;
-                DrawSceneSprite(new Rect(pointer.x - 55, pointer.y - 38, 110, 76), CurrentIngredientTexture(item));
+                Vector2 grip = IsPotato(item) && StateOf(item) == IngredientState.Raw && SinkArea.Contains(pointer)
+                    ? new Vector2(304, 443) : pointer;
+                DrawSceneSprite(new Rect(grip.x - 55, grip.y - 38, 110, 76), CurrentIngredientTexture(item));
                 if ((SinkArea.Contains(pointer) && IsPotato(item) && StateOf(item) == IngredientState.Raw)
                     || (BoardArea.Contains(pointer) && (StateOf(item) == IngredientState.Washed || item == Item.Onion)))
                     Ellipse(new Rect(pointer.x - 37, pointer.y + 24, 74, 13), new Color(1, 0.93f, 0.65f, 0.42f));
             }
 
-            DrawQuest("Готовим смесь", new[] { PreparationHint() });
+            DrawQuest("Готовим смесь", new[] { stirFinish > 0 ? "Перемешиваем…" : PreparationHint() });
             if (mixFinished)
                 DrawButton(KitchenAction, "К плите");
         }
@@ -712,12 +788,59 @@ namespace VseNaSvoihMestah
         private void DrawBowl(Rect area, bool hovered)
         {
             DrawSceneSprite(area, BowlTexture(), hovered);
-            if (!mixFinished && StateOf(Item.Egg) == IngredientState.Added)
-                DrawSceneSprite(new Rect(area.center.x - 62, area.center.y - 45, 124, 90), crackedEgg);
-            if (!mixFinished && StateOf(Item.Flour) == IngredientState.Added)
-                Ellipse(new Rect(area.center.x - 56, area.center.y - 13, 30, 17), Cream);
-            if (!mixFinished && StateOf(Item.Salt) == IngredientState.Added)
-                Ellipse(new Rect(area.center.x + 31, area.center.y + 3, 10, 7), Color.white);
+            if (mixFinished) return;
+            Matrix4x4 old = GUI.matrix;
+            if (stirFinish > 0) TurnDrawingAt(area.center, 360 * (1 - stirFinish / StirDuration));
+            if (StateOf(Item.Egg) == IngredientState.Added)
+                DrawSceneSprite(new Rect(area.center.x - 65, area.center.y - 63, 124, 90), crackedEgg);
+            if (StateOf(Item.Flour) == IngredientState.Added)
+                DrawSceneSprite(new Rect(area.center.x - 90, area.center.y - 9, 113, 78), Powder(false));
+            if (StateOf(Item.Salt) == IngredientState.Added)
+                DrawSceneSprite(new Rect(area.center.x + 19, area.center.y - 6, 70, 53), Powder(true));
+            GUI.matrix = old;
+            if (stirFinish > 0)
+            {
+                Color original = GUI.color;
+                GUI.color = new Color(1, 1, 1, 1 - stirFinish / StirDuration);
+                DrawSceneSprite(area, bowlMixed);
+                GUI.color = original;
+            }
+        }
+
+        private Texture2D flourPile, saltPile;
+
+        // A soft uneven mound for flour, separate bright crystals for salt.
+        private Texture2D Powder(bool salt)
+        {
+            Texture2D cached = salt ? saltPile : flourPile;
+            if (cached != null) return cached;
+            const int w = 224, h = 156;
+            var pixels = new Color32[w * h];
+            var random = new System.Random(salt ? 134 : 231);
+            for (int k = 0; k < (salt ? 430 : 1300); k++)
+            {
+                float angle = (float)random.NextDouble() * 6.283f;
+                float r = Mathf.Sqrt((float)random.NextDouble());
+                int x = 112 + (int)(Mathf.Cos(angle) * r * 92);
+                int y = 75 + (int)(Mathf.Sin(angle) * r * 49 + (1 - r) * 22);
+                int size = salt ? random.Next(3, 10) : random.Next(7, 18);
+                float shade = Mathf.Clamp01((y - 25) / 83f + (float)random.NextDouble() * .28f);
+                Color light = salt ? Color.white : new Color(1, .95f, .81f);
+                Color baseColor = Color.Lerp(new Color(.65f, .48f, .33f), light, shade);
+                for (int dy = -size; dy <= size; dy++)
+                for (int dx = -size; dx <= size; dx++)
+                {
+                    if (salt ? Mathf.Abs(dx) + Mathf.Abs(dy) > size : dx * dx + dy * dy > size * size) continue;
+                    pixels[(y + dy) * w + x + dx] = dy < -size * .55f ?
+                        Color.Lerp(baseColor, new Color(.43f, .31f, .18f), salt ? .5f : .09f) : baseColor;
+                }
+            }
+            cached = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            cached.SetPixels32(pixels);
+            cached.Apply(false, true);
+            if (salt) saltPile = cached;
+            else flourPile = cached;
+            return cached;
         }
 
         private static Rect ResizeAtCenter(Rect rect, float width, float height)
@@ -755,7 +878,7 @@ namespace VseNaSvoihMestah
         private void DrawDialogue()
         {
             DialogueLine line = dialogue[dialogueIndex];
-            DrawQuestPaper(new Rect(20, 629, 1560, 264));
+            DrawQuestPaper(new Rect(59, 641, 1482, 231));
             Text(new Rect(128, 672, 870, 38), line.Speaker, buttonLeft, new Color(0.48f, 0.17f, 0.09f));
             Text(new Rect(128, 711, 1070, 130), line.Text, body, Ink);
             DrawButton(ContinueArea, "Далее");
@@ -773,8 +896,7 @@ namespace VseNaSvoihMestah
 
         private void DrawButton(Rect area, string label)
         {
-            Fill(area, area.Contains(Pointer()) ? Cream : Honey);
-            Text(area, label, button, Ink);
+            StoryPaper.Button(area, questPanel, label, button, area.Contains(Pointer()));
         }
 
         private static void Text(Rect bounds, string value, GUIStyle style, Color color)
@@ -816,6 +938,7 @@ namespace VseNaSvoihMestah
                 case Spot.Dresser: return "Верхний ящик комода";
                 case Spot.Palette: return "Палетка Лены";
                 case Spot.Letter: return "Письмо с рецептом";
+                case Spot.Window: return "Выглянуть в окно";
                 case Spot.Drawer: return "Нижний ящик";
                 case Spot.Buffet: return "Буфет";
                 case Spot.Cupboard: return "Верхний шкафчик";

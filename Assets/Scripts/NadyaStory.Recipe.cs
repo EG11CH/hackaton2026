@@ -8,7 +8,7 @@ namespace VseNaSvoihMestah
         [SerializeField, TextArea(8, 18)] private string recipe =
             "3 картофелины, 1 луковица, 1 яйцо, мука, соль,\n" +
             "растительное масло и сметана к подаче.\n\n" +
-            "1. Вымой и очисти картошку и лук.\n" +
+            "1. Вымой картошку. Очисти её и лук.\n" +
             "2. Натри картошку и лук.\n" +
             "3. Добавь яйцо, муку и соль. Перемешай.\n" +
             "4. Разогрей сковороду с маслом. Выкладывай\n" +
@@ -25,9 +25,9 @@ namespace VseNaSvoihMestah
         {
             view = View.Meal;
             Say(() => StartCoroutine(WriteRecipe()),
-                new DialogueLine("Бабушка", burntCount > 0 ? "А помнишь первый подгоревший? Посмотри, какие теперь золотистые!"
-                    : quickFlips >= 4 ? "Пока я за сметаной ходила, ты уже целую тарелку нажарила!"
-                    : "Вот и шесть. Садись ко мне, пока горячие."),
+                new DialogueLine("Бабушка", burntCount >= BurnLimit ? "Вот так, вместе и справились. Попробуй со сметаной!"
+                    : quickFlips >= 4 ? "Как ловко ты их переворачиваешь! Садись ко мне, пока горячие."
+                    : "Спасибо за сметану, Надюшка. Садись ко мне, пока горячие."),
                 new DialogueLine("Надя", "Бабуль, запишешь мне рецепт? Я хочу потом сама приготовить."),
                 new DialogueLine("Бабушка", GrandmaClue));
         }
@@ -61,7 +61,7 @@ namespace VseNaSvoihMestah
                     handwriting.fontSize--;
             }
             Color ink = new Color(0.23f, 0.13f, 0.09f);
-            Text(new Rect(423, 125, 700, 72), "Бабушкины драники", heading, ink);
+            Text(new Rect(423, 129, 700, 66), "Бабушкины драники", heading, ink);
             float y = 206;
             foreach (string line in recipe.Split('\n'))
             {

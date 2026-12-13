@@ -74,7 +74,7 @@ namespace VseNaSvoihMestah
             new Rect(0.18f, 0.19f, 0.62f, 0.70f),
             new Rect(0.252f, 0.512f, 0.143f, 0.052f),
             new Rect(0.228f, 0.572f, 0.156f, 0.084f),
-            new Rect(0.243f, 0.435f, 0.143f, 0.046f),
+            new Rect(0.243f, 0.423f, 0.143f, 0.035f),
             new Rect(0.387f, 0.723f, 0.229f, 0.060f),
             new Rect(0.235f, 0.448f, 0.160f, 0.052f),
             new Rect(0.222f, 0.435f, 0.179f, 0.060f)
@@ -149,6 +149,8 @@ namespace VseNaSvoihMestah
         private Texture2D cosmeticBrush;
         private Texture2D foundationBrush;
         private Texture2D mirrorGlass;
+        private Texture2D shadowLayer;
+        private int wipedLipstick = -1;
         private AudioClip makeupTap;
         private int lastAppliedCosmetic = -1;
         private float lastApplicationTime;
@@ -171,8 +173,8 @@ namespace VseNaSvoihMestah
                     new DialogueLine("Надя", "Это просто ужас, я выгляжу отвратительно! А вдруг я не понравлюсь Артёму!"),
                     new DialogueLine("Лена", "Надь, вы просто гулять идёте. Ты чего так завелась?"),
                     new DialogueLine("Надя", "Да ты вообще меня не понимаешь! Я вся отёкшая, у меня круги под глазами, и вообще! Да я даже не знаю, что ему скажу, когда увижу!"),
-                    new DialogueLine("Лена", "Прости. Давай я побуду с тобой. У тебя всё получится."),
-                    new DialogueLine("Надя", "Тогда помоги мне накраситься. У меня руки трясутся."),
+                    new DialogueLine("Лена", "Прости, Надюш. Садись за стол, выдохни. Я рядом, сейчас помогу тебе накраситься."),
+                    new DialogueLine("Надя", "Спасибо. А то у меня уже руки трясутся."),
                     new DialogueLine("Лена", "Давай. Я нашла три варианта макияжа. Покажи, какой тебе нравится."));
             }, new DialogueLine("Надя про себя", "Я Лену тогда позвала так, будто у нас дома пожар."));
         }
@@ -305,7 +307,9 @@ namespace VseNaSvoihMestah
                 if (appliedLook[activeCosmetic] >= 0)
                 {
                     makeupHistory.Push((activeCosmetic, appliedLook[activeCosmetic]));
+                    if (activeCosmetic == (int)Cosmetic.Lipstick) wipedLipstick = appliedLook[activeCosmetic];
                     appliedLook[activeCosmetic] = -1;
+                    lenaAside = null;
                     holdingTool = false;
                     if (lastAppliedCosmetic == activeCosmetic)
                         lastAppliedCosmetic = -1;
@@ -322,6 +326,13 @@ namespace VseNaSvoihMestah
                 if (LockedTool(tool))
                 {
                     ShowLenaAside("Давай по порядку. Сейчас возьми " + CosmeticNames[NextBase()].ToLowerInvariant() + ".");
+                    return;
+                }
+                if (appliedLook[tool] >= 0)
+                {
+                    activeCosmetic = tool;
+                    holdingTool = false;
+                    ShowLenaAside("Сначала сотри прежний слой салфеткой справа.");
                     return;
                 }
                 if (NextBase() >= 0) lenaAside = null;
@@ -361,11 +372,12 @@ namespace VseNaSvoihMestah
         private void ApplySelectedCosmetic()
         {
             int previous = appliedLook[activeCosmetic];
-            if (previous != activeOption)
-                makeupHistory.Push((activeCosmetic, previous));
+            if (previous >= 0) return;
+            makeupHistory.Push((activeCosmetic, previous));
             appliedLook[activeCosmetic] = activeOption;
-            if (activeCosmetic == (int)Cosmetic.Lipstick && previous >= 0 && previous != activeOption)
+            if (activeCosmetic == (int)Cosmetic.Lipstick && wipedLipstick >= 0 && wipedLipstick != activeOption)
             {
+                wipedLipstick = -1;
                 lipstickRevisions++;
                 if (lipstickRevisions == 2)
                     ShowLenaAside("Выбирай ту помаду, которая тебе нравится.");
@@ -416,9 +428,9 @@ namespace VseNaSvoihMestah
         {
             makeupStep = MakeupStep.Reveal;
             smileStarted = Time.unscaledTime;
-            string reaction = MatchPercent(appliedLook, ReferenceLooks[referenceLook]) > 60
-                ? "Круто, очень похоже!"
-                : "Ты решила добавить своего, так даже интереснее!";
+            string similarity = LookFeedback();
+            string reaction = similarity == "Похоже" ? "Очень похоже!" :
+                similarity == "Прямо как на картинке!" ? similarity : "Решила добавить что-то своё? Мне нравится!";
             holdingTool = false;
             Say(() => makeupStep = MakeupStep.Outfit,
                 new DialogueLine("Лена", reaction),
@@ -550,6 +562,12 @@ namespace VseNaSvoihMestah
                 return;
             }
 
+            if (makeupStep == MakeupStep.Palette || makeupStep == MakeupStep.Intro)
+            {
+                bool seated = makeupStep == MakeupStep.Intro && dialogueIndex >= 3;
+                DrawWorkspaceBackground(Art(seated ? "AtMirror" : "Nervous"));
+                return;
+            }
             DrawWorkspaceBackground(mirrorIllustration);
             DrawNadyaPortrait(MirrorFace);
             int blink = BlinkFrame(Time.unscaledTime);
@@ -558,6 +576,7 @@ namespace VseNaSvoihMestah
                 DrawSmile(MirrorFace, Mathf.SmoothStep(0, 1, (Time.unscaledTime - smileStarted) / 0.72f));
             DrawMirrorGlass();
             DrawMirrorGlint();
+            GUI.DrawTexture(new Rect(67, 38, 684, 641), Art("MirrorRim"));
             if (deskLight == null)
                 deskLight = CreateDeskLight();
             GUI.DrawTexture(Stage, deskLight);
@@ -600,7 +619,7 @@ namespace VseNaSvoihMestah
 
         private void DrawLenaAside()
         {
-            var paper = new Rect(155, 16, 563, 71);
+            var paper = new Rect(155, 12, 584, 76);
             DrawNotebookSlip(paper);
             Text(new Rect(169, 30, 66, 27), "Лена", small, DeskAccent);
             Text(new Rect(244, 27, 460, 53), lenaAside, small, DeskInk);
@@ -800,7 +819,8 @@ namespace VseNaSvoihMestah
                 if (interactive && LockedTool(i)) GUI.color = new Color(1, 1, 1, 0.46f);
                 DrawToolIcon(icon, i);
                 GUI.color = original;
-                if (interactive && i == NextBase()) Border(icon, Cream, 2);
+                if (interactive && (i == NextBase() || wipe && appliedLook[activeCosmetic] >= 0 && lenaAside != null && Time.unscaledTime < lenaAsideUntil))
+                    Border(icon, Cream, 2);
                 GUI.matrix = previous;
 
                 if (!wipe && appliedLook[i] >= 0)
@@ -873,9 +893,9 @@ namespace VseNaSvoihMestah
                 hint = "Все средства нанесены";
             Text(new Rect(114, 728, 600, 36), hint, body, DeskInk);
 
-            int match = MatchPercent(appliedLook, ReferenceLooks[referenceLook]);
+            string similarity = LookFeedback();
             Text(new Rect(114, 772, 235, 27), $"Нанесено {count}/7", small, DeskInk);
-            Text(new Rect(494, 772, 222, 29), $"Совпадение {match}%", small, DeskInk);
+            Text(new Rect(335, 772, 376, 35), similarity, small, DeskInk);
             for (int i = 0; i < Options.Length; i++)
             {
                 var mark = new Rect(115 + 39 * i, 800, 22, 22);
@@ -885,14 +905,18 @@ namespace VseNaSvoihMestah
             }
         }
 
-        private static void DrawNotebookSlip(Rect area)
+        private string LookFeedback()
         {
-            DrawPaper(area);
-            Color ruling = new Color(0.63f, 0.50f, 0.39f, 0.22f);
-            for (float y = area.y + 42; y < area.yMax - 8; y += 24)
-                Fill(new Rect(area.x + 12, y, area.width - 24, 1), ruling);
-            Fill(new Rect(area.center.x - 31, area.y - 4, 62, 10), new Color(0.84f, 0.72f, 0.53f, 0.76f));
+            if (appliedLook[(int)Cosmetic.Blush] < 0) return "Пока не похоже";
+            int matches = 0;
+            int count = CountApplied(appliedLook);
+            for (int i = 0; i < appliedLook.Length; i++)
+                if (appliedLook[i] == ReferenceLooks[referenceLook][i]) matches++;
+            if (matches == appliedLook.Length) return "Прямо как на картинке!";
+            return matches * 3 >= count * 2 ? "Похоже" : "Решила добавить что-то своё";
         }
+
+        private void DrawNotebookSlip(Rect area) => DrawQuestPaper(area);
 
         private static void DrawPaper(Rect area)
         {
@@ -903,8 +927,7 @@ namespace VseNaSvoihMestah
 
         private void DrawDeskButton(Rect area, string label, Vector2 pointer, bool enabled = true)
         {
-            Fill(area, !enabled ? DeskPaperShade : area.Contains(pointer) ? DeskInk : DeskAccent);
-            Text(area, label, button, enabled ? Cream : Color.Lerp(DeskInk, DeskPaperShade, 0.30f));
+            StoryPaper.Button(area, questPanel, label, button, area.Contains(pointer), enabled);
         }
 
         private void DrawTarget()
@@ -1003,6 +1026,12 @@ namespace VseNaSvoihMestah
                 }
 
                 tint.a *= visibility;
+                if (cosmetic == Cosmetic.Shadow)
+                {
+                    if (shadowLayer == null) shadowLayer = CreateShadowLayer();
+                    DrawTintedLayer(face, shadowLayer, tint);
+                    continue;
+                }
                 if (cosmetic == Cosmetic.Concealer || cosmetic == Cosmetic.Blush)
                 {
                     int slot = cosmetic == Cosmetic.Blush ? 1 : 0;
@@ -1022,6 +1051,31 @@ namespace VseNaSvoihMestah
         {
             Vector2 point = Vector2.Lerp(Vector2.Lerp(lid[0], lid[1], t), Vector2.Lerp(lid[1], lid[2], t), t);
             return face.position + new Vector2(point.x * face.width, point.y * face.height);
+        }
+
+        private static Texture2D CreateShadowLayer()
+        {
+            Rect bounds = FaceLayerBounds();
+            int w = (int)bounds.width, h = (int)bounds.height;
+            var pixels = new Color32[w*h];
+            foreach (var lid in UpperLids)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float t = ((x + .5f) / w - lid[0].x) / (lid[2].x - lid[0].x);
+                    if (t <= 0 || t >= 1) continue;
+                    float edge = LidPoint(bounds, lid, t).y - 2;
+                    float strength = Mathf.Sin(t * Mathf.PI);
+                    float depth = 3 + 12 * strength;
+                    for (int y = Mathf.CeilToInt(edge - depth); y < edge; y++)
+                    {
+                        float a = strength * Mathf.SmoothStep(0, 1, (edge - y) / 3)
+                            * Mathf.SmoothStep(0, 1, (y - edge + depth) / 7);
+                        pixels[(h - y - 1) * w + x] = new Color(1,1,1,a);
+                    }
+                }
+            }
+            return CreateFaceLayer(bounds, pixels);
         }
 
         private static Texture2D CreateEyeLayer(Cosmetic cosmetic, int variant, Color tint)
@@ -1266,6 +1320,12 @@ namespace VseNaSvoihMestah
 
         private void DrawPhotoDevelopment()
         {
+            if (makeupStep == MakeupStep.Palette || makeupStep == MakeupStep.Intro)
+            {
+                bool seated = makeupStep == MakeupStep.Intro && dialogueIndex >= 3;
+                DrawWorkspaceBackground(Art(seated ? "AtMirror" : "Nervous"));
+                return;
+            }
             DrawWorkspaceBackground(mirrorIllustration);
             Fill(Stage, new Color(0.16f, 0.095f, 0.07f, 0.64f));
             float arrival = quietMotion ? 1 : Mathf.SmoothStep(0, 1, photoElapsed / ShutterTime);
@@ -1297,6 +1357,12 @@ namespace VseNaSvoihMestah
 
         private void DrawPhotoReview()
         {
+            if (makeupStep == MakeupStep.Palette || makeupStep == MakeupStep.Intro)
+            {
+                bool seated = makeupStep == MakeupStep.Intro && dialogueIndex >= 3;
+                DrawWorkspaceBackground(Art(seated ? "AtMirror" : "Nervous"));
+                return;
+            }
             DrawWorkspaceBackground(mirrorIllustration);
             Fill(Stage, new Color(0.16f, 0.095f, 0.07f, 0.70f));
             DrawInstantPrint(ReviewedPrint, 1, replayFromPocket ? progress.Look : null);

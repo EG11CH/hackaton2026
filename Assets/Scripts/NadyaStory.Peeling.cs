@@ -187,7 +187,7 @@ namespace VseNaSvoihMestah
 
         private void DrawPeeling()
         {
-            DrawWorkspaceBackground(preparationBackground);
+            GUI.DrawTextureWithTexCoords(Stage, preparationBackground, new Rect(.35f, .34f, .31f, .31f));
             Fill(Stage, new Color(0.12f, 0.07f, 0.03f, 0.55f));
             GUI.DrawTexture(PotatoView, potatoTarget);
             DrawQuest("Картошка " + (System.Array.IndexOf(Vegetables, peeling) + 1) + " · " + skins[peeling].Percent + "%",

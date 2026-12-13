@@ -153,9 +153,6 @@ namespace VseNaSvoihMestah
 
         [Header("Рамка диалога")]
         [SerializeField] private Texture2D dialogueFrame;
-        [SerializeField] private Rect frameSourcePx = new Rect(47f, 46f, 1868f, 741f);
-        [SerializeField] private float frameCornerPx = 150f;
-        [SerializeField] private float frameCornerScale = 0.30f;
         [SerializeField] private Rect dialoguePanelRect = new Rect(50f, 655f, 1500f, 225f);
 
         [Header("Контуры интерактивных объектов")]
@@ -1935,10 +1932,9 @@ namespace VseNaSvoihMestah
 
         private void DrawQuest(string heading, string[] lines)
         {
-            Rect panelRect = new Rect(24f, 24f, 430f, 130f);
-            Fill(panelRect, Panel);
-            Border(panelRect, new Color(Honey.r, Honey.g, Honey.b, 0.75f), 2f);
-            Text(new Rect(43f, 29f, 390f, 42f), heading, titleStyle, Cream);
+            Rect panelRect = new Rect(24, 24, 460, 162);
+            StoryPaper.Panel(panelRect, dialogueFrame);
+            Text(new Rect(59, 41, 395, 44), heading, titleStyle, StoryPaper.Ink);
 
             string lineText = string.Empty;
             for (int i = 0; i < lines.Length; i++)
@@ -1947,7 +1943,7 @@ namespace VseNaSvoihMestah
                     lineText += "\n";
                 lineText += "• " + lines[i];
             }
-            Text(new Rect(45f, 75f, 390f, 72f), lineText, smallStyle, Muted);
+            Text(new Rect(59, 87, 395, 83), lineText, smallStyle, StoryPaper.Ink);
         }
 
         private void DrawPaintCanvas()
@@ -2428,7 +2424,7 @@ namespace VseNaSvoihMestah
             bool hasFrame = dialogueFrame != null;
             if (hasFrame)
             {
-                DrawNineSlice(panel, dialogueFrame, frameSourcePx, frameCornerPx, frameCornerPx * frameCornerScale);
+                StoryPaper.Panel(panel, dialogueFrame);
             }
             else
             {
@@ -2453,19 +2449,7 @@ namespace VseNaSvoihMestah
 
             Rect buttonRect = GetDialogueButtonRect();
             bool hover = buttonRect.Contains(pointerPosition);
-            if (hasFrame)
-            {
-                Color wood = hover ? new Color(0.63f, 0.40f, 0.23f) : new Color(0.50f, 0.30f, 0.14f);
-                Fill(buttonRect, wood);
-                Border(buttonRect, Honey, 2f);
-                Text(buttonRect, "Далее", buttonStyle, Cream);
-            }
-            else
-            {
-                Fill(buttonRect, hover ? Cream : Honey);
-                Border(buttonRect, Honey, 3f);
-                Text(buttonRect, "Далее", buttonStyle, Ink);
-            }
+            StoryPaper.Button(buttonRect, dialogueFrame, "Далее", buttonStyle, hover);
 
             Rect hintRect = new Rect(panel.xMax - 310f, panel.yMax - 38f, 230f, 22f);
             Text(hintRect, "Пробел / Enter", dialogueHintStyle, hintColor);
@@ -2479,7 +2463,7 @@ namespace VseNaSvoihMestah
 
             bool hasFrame = dialogueFrame != null;
             if (hasFrame)
-                DrawNineSlice(NoticeRect, dialogueFrame, frameSourcePx, frameCornerPx, frameCornerPx * 0.15f);
+                StoryPaper.Panel(NoticeRect, dialogueFrame);
             else
             {
                 Fill(NoticeRect, Panel);
@@ -2779,66 +2763,9 @@ namespace VseNaSvoihMestah
             unreadableTextureWarnings.Clear();
         }
 
-        private void DrawNineSlice(Rect dest, Texture2D tex, Rect srcPx, float cornerSrc, float cornerDest)
-        {
-            if (tex == null || tex.width <= 0 || tex.height <= 0 || srcPx.width <= 0f || srcPx.height <= 0f)
-                return;
-
-            float sourceCorner = Mathf.Clamp(cornerSrc, 0f, Mathf.Min(srcPx.width, srcPx.height) * 0.5f);
-            float destinationCorner = Mathf.Clamp(cornerDest, 0f, Mathf.Min(dest.width, dest.height) * 0.5f);
-
-            float sx0 = srcPx.x;
-            float sx1 = srcPx.x + sourceCorner;
-            float sx2 = srcPx.xMax - sourceCorner;
-            float sx3 = srcPx.xMax;
-
-            float sy0 = srcPx.y;
-            float sy1 = srcPx.y + sourceCorner;
-            float sy2 = srcPx.yMax - sourceCorner;
-            float sy3 = srcPx.yMax;
-
-            float dx0 = dest.x;
-            float dx1 = dest.x + destinationCorner;
-            float dx2 = dest.xMax - destinationCorner;
-            float dx3 = dest.xMax;
-
-            float dy0 = dest.y;
-            float dy1 = dest.y + destinationCorner;
-            float dy2 = dest.yMax - destinationCorner;
-            float dy3 = dest.yMax;
-
-            DrawNineSlicePiece(new Rect(dx0, dy0, dx1 - dx0, dy1 - dy0), new Rect(sx0, sy0, sx1 - sx0, sy1 - sy0), tex);
-            DrawNineSlicePiece(new Rect(dx1, dy0, dx2 - dx1, dy1 - dy0), new Rect(sx1, sy0, sx2 - sx1, sy1 - sy0), tex);
-            DrawNineSlicePiece(new Rect(dx2, dy0, dx3 - dx2, dy1 - dy0), new Rect(sx2, sy0, sx3 - sx2, sy1 - sy0), tex);
-
-            DrawNineSlicePiece(new Rect(dx0, dy1, dx1 - dx0, dy2 - dy1), new Rect(sx0, sy1, sx1 - sx0, sy2 - sy1), tex);
-            DrawNineSlicePiece(new Rect(dx1, dy1, dx2 - dx1, dy2 - dy1), new Rect(sx1, sy1, sx2 - sx1, sy2 - sy1), tex);
-            DrawNineSlicePiece(new Rect(dx2, dy1, dx3 - dx2, dy2 - dy1), new Rect(sx2, sy1, sx3 - sx2, sy2 - sy1), tex);
-
-            DrawNineSlicePiece(new Rect(dx0, dy2, dx1 - dx0, dy3 - dy2), new Rect(sx0, sy2, sx1 - sx0, sy3 - sy2), tex);
-            DrawNineSlicePiece(new Rect(dx1, dy2, dx2 - dx1, dy3 - dy2), new Rect(sx1, sy2, sx2 - sx1, sy3 - sy2), tex);
-            DrawNineSlicePiece(new Rect(dx2, dy2, dx3 - dx2, dy3 - dy2), new Rect(sx2, sy2, sx3 - sx2, sy3 - sy2), tex);
-        }
-
-        private void DrawNineSlicePiece(Rect dest, Rect sourcePx, Texture2D tex)
-        {
-            if (dest.width <= 0f || dest.height <= 0f || sourcePx.width <= 0f || sourcePx.height <= 0f)
-                return;
-
-            float u = sourcePx.x / tex.width;
-            float v = 1f - (sourcePx.y + sourcePx.height) / tex.height;
-            Rect uv = new Rect(u, v, sourcePx.width / tex.width, sourcePx.height / tex.height);
-            Color old = GUI.color;
-            GUI.color = Color.white;
-            GUI.DrawTextureWithTexCoords(dest, tex, uv, true);
-            GUI.color = old;
-        }
-
         private void DrawCardButton(Rect rect, string label, bool emphasized, bool hover)
         {
-            Fill(rect, hover ? Cream : (emphasized ? Honey : Panel));
-            Border(rect, hover || emphasized ? Honey : new Color(Honey.r, Honey.g, Honey.b, 0.55f), hover || emphasized ? 3f : 2f);
-            Text(new Rect(rect.x + 8f, rect.y + 5f, rect.width - 16f, rect.height - 10f), label, buttonStyle, hover ? Ink : (emphasized ? Ink : Cream));
+            StoryPaper.Button(rect, dialogueFrame, label, buttonStyle, hover);
         }
 
         private void DrawFade()

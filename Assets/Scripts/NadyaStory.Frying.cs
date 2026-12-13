@@ -5,47 +5,65 @@ namespace VseNaSvoihMestah
     public sealed partial class NadyaStory
     {
         private enum Tool { None, Spoon, Loaded, Turner }
-        private const int Goal = 6;
-        private const int FullBowl = Goal + 2;
+        private const int Goal = 16;
+        private const int BurnLimit = 6;
+        private const int FullBowl = Goal;
         private int burntCount;
         private int quickFlips;
         private bool warnedEarly;
         private const float BrownAfter = 2.2f;
-        private const float FlipWindow = 3.2f;
+        private const float FlipWindow = 5.5f;
         private const float SecondSideTime = 1.8f;
-        private readonly PancakeStage[] pancakes = new PancakeStage[2];
-        private readonly float[] cooking = new float[2];
+        private readonly PancakeStage[] pancakes = new PancakeStage[FryPositions.Length];
+        private readonly float[] cooking = new float[FryPositions.Length];
         private int portions = FullBowl;
         private int plated;
         private int onTurner = -1;
         private Tool tool;
         private bool oilInPan;
         private bool draggingTool;
+        private GUIStyle fryingLabel;
 
-        private int PanCount => (pancakes[0] == PancakeStage.Empty ? 0 : 1)
-                              + (pancakes[1] == PancakeStage.Empty ? 0 : 1);
-        private bool CanServe => PanCount < (plated == 0 ? 1 : 2) && plated + PanCount < Goal;
+        private int PanCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var state in pancakes) if (state != PancakeStage.Empty) count++;
+                return count;
+            }
+        }
+        private int Capacity => plated == 0 ? 1 : pancakes.Length;
+        private bool CanServe => portions > 0 && tool != Tool.Loaded && PanCount < Capacity;
+        private bool FryingDone => portions == 0 && tool != Tool.Loaded && PanCount == 0;
 
         private void TickPan(float dt)
         {
-            if (HasDialogue || transitioning) return;
+            if (HasDialogue || transitioning || view != View.Frying) return;
             for (int i = 0; i < pancakes.Length; i++)
             {
-                if (pancakes[i] == PancakeStage.Empty || pancakes[i] == PancakeStage.Burnt) continue;
+                if (i == onTurner || pancakes[i] == PancakeStage.Empty || pancakes[i] == PancakeStage.Burnt) continue;
                 cooking[i] += dt;
-                if (pancakes[i] == PancakeStage.FirstSide && cooking[i] > BrownAfter + FlipWindow)
+                float readyAt = pancakes[i] == PancakeStage.FirstSide ? BrownAfter : SecondSideTime;
+                if (cooking[i] <= readyAt + FlipWindow) continue;
+                pancakes[i] = PancakeStage.Burnt;
+                burntCount++;
+                if (burntCount == BurnLimit)
                 {
-                    pancakes[i] = PancakeStage.Burnt;
-                    burntCount++;
-                    ShowNotice(burntCount == 1 ? "Бабушка: Ничего, сними этот лопаткой. Следующий переверни, когда появится золотая полоска."
-                        : "Бабушка: Давай пока по одному. Так за ними проще уследить.");
+                    draggingTool = false;
+                    if (tool == Tool.Loaded) portions++;
+                    tool = Tool.None;
+                    Say(StartGrandma, new DialogueLine("Бабушка", "Надюш, давай я сама, а ты посмотришь. Видишь, края уже золотистые? Пора переворачивать."));
+                    return;
                 }
+                ShowNotice("Бабушка: Ничего, сними подгоревший лопаткой.");
             }
         }
 
         private void UpdateFrying(Vector2 pointer)
         {
             TickPan(Time.unscaledDeltaTime);
+            if (HasDialogue) return;
             if (ClickPressed()) FryClick(pointer);
             if (draggingTool && MouseHeld() && tool == Tool.Spoon && InBowl(pointer))
                 Scoop();
@@ -69,11 +87,6 @@ namespace VseNaSvoihMestah
 
         private void FryClick(Vector2 pointer)
         {
-            if (plated == Goal)
-            {
-                if (KitchenAction.Contains(pointer)) ShowMeal();
-                return;
-            }
             if (!oilInPan)
             {
                 if (SpriteContains(OilArea, oilArt, pointer)) draggedIngredient = Item.Oil;
@@ -85,13 +98,14 @@ namespace VseNaSvoihMestah
                 else ShowNotice("Перенеси драник на тарелку");
                 return;
             }
-            if (SpriteContains(FrySpoonArea, spoonArt, pointer))
+            if (tool != Tool.Loaded && SpriteContains(FrySpoonArea, spoonArt, pointer))
             {
                 tool = Tool.Spoon;
                 draggingTool = true;
             }
             else if (SpriteContains(TurnerArea, turnerArt, pointer))
             {
+                if (tool == Tool.Loaded) portions++;
                 tool = Tool.Turner;
                 draggingTool = true;
             }
@@ -101,7 +115,6 @@ namespace VseNaSvoihMestah
                 else if (tool != Tool.Loaded) ShowNotice("Возьми ложку");
             }
             else if (PanContains(pointer)) UsePan(pointer);
-            else tool = Tool.None;
         }
 
         private static bool PanContains(Vector2 pointer)
@@ -112,8 +125,13 @@ namespace VseNaSvoihMestah
 
         private void Scoop()
         {
-            if (CanServe && portions > 0) tool = Tool.Loaded;
-            else ShowNotice("Сначала сними драник со сковороды");
+            if (CanServe)
+            {
+                portions--;
+                tool = Tool.Loaded;
+                notice = null;
+            }
+            else ShowNotice(portions == 0 ? "Миска уже пуста" : "Сначала сними драник со сковороды");
         }
 
         private void UsePan(Vector2 p)
@@ -130,9 +148,7 @@ namespace VseNaSvoihMestah
                 if (pancakes[i] == PancakeStage.Burnt)
                 {
                     pancakes[i] = PancakeStage.Empty;
-                    tool = Tool.None;
-                    ShowNotice("Этот подгорел. Попробуй ещё раз.");
-                    Refill();
+                    FinishIfEmpty();
                 }
                 else if (pancakes[i] == PancakeStage.FirstSide && cooking[i] >= BrownAfter)
                 {
@@ -150,20 +166,21 @@ namespace VseNaSvoihMestah
                 }
                 return;
             }
-            if (tool != Tool.Loaded || !CanServe || portions == 0) return;
-            int slot = pancakes[0] != PancakeStage.Empty || (p.x > PanArea.center.x && pancakes[1] == PancakeStage.Empty) ? 1 : 0;
+            if (tool != Tool.Loaded || PanCount >= Capacity) return;
+            int slot = -1;
+            float closest = float.PositiveInfinity;
+            for (int i = 0; i < pancakes.Length; i++)
+            {
+                float distance = (FryPositions[i] - p).sqrMagnitude;
+                if (pancakes[i] != PancakeStage.Empty || distance >= closest) continue;
+                closest = distance;
+                slot = i;
+            }
+            if (slot < 0) return;
             pancakes[slot] = PancakeStage.FirstSide;
             cooking[slot] = 0;
-            portions--;
-            tool = Tool.None;
+            tool = Tool.Spoon;
             notice = null;
-            Refill();
-        }
-
-        private void Refill()
-        {
-            if (portions > 0 || !CanServe) return;
-            Say(() => portions = FullBowl, new DialogueLine("Бабушка", "Я ещё натёрла. Держи, Надюшка, теперь точно хватит."));
         }
 
         private void Plate()
@@ -172,14 +189,22 @@ namespace VseNaSvoihMestah
             pancakes[onTurner] = PancakeStage.Empty;
             onTurner = -1;
             plated++;
-            if (plated == Goal && panSound != null) panSound.Stop();
-            tool = Tool.None;
+            tool = Tool.Turner;
             notice = null;
-            if (plated == 1) ShowNotice("Бабушка: Первый готов! Теперь попробуй по два.");
-            if (plated == 3 && burntCount == 0)
-                ShowNotice(quickFlips >= 2 ? "Бабушка: Ну и ловко ты их подхватываешь! Я бы за тобой не поспела."
-                    : "Бабушка: Смотри, какая ровная корочка. Вот за это я люблю чугунную сковороду.");
-            Refill();
+            if (plated == 1) ShowNotice("Бабушка: Молодец! Теперь можешь жарить до четырёх сразу.");
+            FinishIfEmpty();
+        }
+
+        private void FinishIfEmpty()
+        {
+            if (!FryingDone) return;
+            if (panSound != null) panSound.Stop();
+            tool = Tool.None;
+            draggingTool = false;
+            Say(() => {
+                view = View.Side;
+                kitchenPhase = KitchenPhase.FetchCream;
+            }, new DialogueLine("Бабушка", "Надюшка, достань, пожалуйста, сметану из холодильника. Я пока отнесу драники на стол."));
         }
 
         private Texture2D PancakeTexture(int i)
@@ -195,11 +220,14 @@ namespace VseNaSvoihMestah
         private string FryHint()
         {
             if (!oilInPan) return "Перетащи масло на сковороду.";
-            if (plated == Goal) return "Готово! Все к столу.";
+            if (FryingDone) return "Драники готовы.";
             if (onTurner >= 0) return "Положи драник на тарелку.";
+            if (System.Array.IndexOf(pancakes, PancakeStage.Burnt) >= 0) return "Сними подгоревший драник лопаткой.";
             if (tool == Tool.Loaded) return "Выложи на свободное место.";
+            if (PanCount == Capacity || portions == 0) return "Лопаткой переверни, затем сними на тарелку.";
+            if (plated == 0 && PanCount == 0) return "Сначала один драник. Зачерпни смесь ложкой.";
             if (tool == Tool.Turner && PanCount == 0) return "Возьми ложку для новой порции.";
-            if (tool == Tool.Spoon) return "Зачерпни массу из миски.";
+            if (tool == Tool.Spoon) return PanCount > 0 ? "Добавь порцию или возьми лопатку." : "Зачерпни массу из миски.";
             if (PanCount == 0) return "Выбери ложку, затем миску и сковороду.";
             return "Лопаткой переверни, потом сними и положи на тарелку.";
         }
@@ -207,8 +235,14 @@ namespace VseNaSvoihMestah
         private void DrawFrying()
         {
             DrawWorkspaceBackground(stoveTop);
+            if (fryingLabel == null)
+            {
+                fryingLabel = MakeStyle(19, FontStyle.Normal, TextAnchor.MiddleCenter);
+                fryingLabel.wordWrap = false;
+            }
             Vector2 p = Pointer();
-            bool canChoose = oilInPan && plated < Goal && !HasDialogue && onTurner < 0;
+            bool demo = view == View.GrandmaFrying;
+            bool canChoose = oilInPan && !demo && !HasDialogue && onTurner < 0;
             if (oilInPan)
                 Ellipse(new Rect(562, 312, 305, 286), new Color(0.81f, 0.55f, 0.13f, 0.23f));
             else if (draggedIngredient != Item.Oil)
@@ -221,12 +255,17 @@ namespace VseNaSvoihMestah
                 GUI.DrawTextureWithTexCoords(rect, batter, new Rect(0, 0, 1, 1));
             }
             Text(new Rect(1215, 65, 310, 52), "В миске " + portions + " из " + FullBowl, button, Ink);
-            DrawSceneSprite(FrySpoonArea, spoonArt, canChoose &&
-                (tool == Tool.Spoon || tool == Tool.Loaded || SpriteContains(FrySpoonArea, spoonArt, p)));
-            DrawSceneSprite(TurnerArea, turnerArt, canChoose && (tool == Tool.Turner || SpriteContains(TurnerArea, turnerArt, p)));
-            DrawSceneSprite(PlateArea, plateArt, !HasDialogue && onTurner >= 0);
+            if (tool != Tool.Spoon && tool != Tool.Loaded)
+                DrawSceneSprite(FrySpoonArea, spoonArt, canChoose && SpriteContains(FrySpoonArea, spoonArt, p));
+            if (tool != Tool.Turner && !demo)
+                DrawSceneSprite(TurnerArea, turnerArt, canChoose && SpriteContains(TurnerArea, turnerArt, p));
+            DrawSceneSprite(PlateArea, plateArt, !demo && !HasDialogue && onTurner >= 0);
             for (int i = 0; i < plated; i++)
-                DrawSceneSprite(new Rect(1217 + i % 2 * 87, 534 + (i / 2) * 28, 121, 94), friedPancake);
+            {
+                float angle = (i % 5) * Mathf.PI * .4f - Mathf.PI * .5f;
+                Vector2 center = PlateArea.center + new Vector2(82 * Mathf.Cos(angle), 74 * Mathf.Sin(angle) - 13 * (i / 5));
+                DrawSceneSprite(new Rect(center.x - 56, center.y - 46, 112, 92), friedPancake);
+            }
             for (int i = 0; i < pancakes.Length; i++)
             {
                 if (pancakes[i] == PancakeStage.Empty || i == onTurner) continue;
@@ -240,12 +279,15 @@ namespace VseNaSvoihMestah
                     area = ResizeAtCenter(area, Mathf.Max(0.08f, Mathf.Abs(Mathf.Cos(cooking[i] * Mathf.PI / 0.32f))), 1);
                 DrawSceneSprite(area, PancakeTexture(i), canChoose && (ready || SpriteContains(area, PancakeTexture(i), p)));
                 GUI.color = old;
-                Rect label = new Rect(area.center.x - 75, 527, 150, 43);
+                if (demo) continue;
+                Rect label = new Rect(area.center.x - 65, area.center.y + (i < 2 ? -92 : 51), 130, 37);
                 Fill(label, Panel);
-                Text(label, burnt ? "Сгорел" : !ready ? "Жарится" : first ? "Переверни" : "Сними", button, ready ? Honey : Cream);
-                float left = first && ready ? (BrownAfter + FlipWindow - cooking[i]) / FlipWindow : cooking[i] / (first ? BrownAfter : SecondSideTime);
-                if (!burnt) Fill(new Rect(label.x, label.yMax, 150 * Mathf.Clamp01(left), 7), ready ? Honey : Sage);
+                Text(label, burnt ? "Сгорел" : !ready ? "Жарится" : first ? "Переверни" : "Сними", fryingLabel, ready ? Honey : Cream);
+                float left = ready ? 1 - (cooking[i] - (first ? BrownAfter : SecondSideTime)) / FlipWindow
+                                   : cooking[i] / (first ? BrownAfter : SecondSideTime);
+                if (!burnt) Fill(new Rect(label.x, label.yMax, label.width * Mathf.Clamp01(left), 6), ready ? Honey : Sage);
             }
+            if (demo) return;
             if (draggedIngredient == Item.Oil) DrawSceneSprite(new Rect(p.x - 40, p.y - 64, 80, 128), oilArt);
             if (tool != Tool.None && !HasDialogue)
             {
@@ -253,11 +295,12 @@ namespace VseNaSvoihMestah
                     DrawSceneSprite(new Rect(p.x - 33, p.y - 31, 202, 62), turnerArt);
                 else
                     DrawSceneSprite(new Rect(p.x - 24, p.y - 20, 57, 134), spoonArt);
-                if (tool == Tool.Loaded) Ellipse(new Rect(p.x - 16, p.y - 8, 41, 32), Cream);
+                if (tool == Tool.Loaded) GUI.DrawTexture(new Rect(p.x - 16, p.y - 15, 34, 41), batter);
                 if (onTurner >= 0) DrawSceneSprite(new Rect(p.x - 57, p.y - 49, 125, 98), friedPancake);
             }
             DrawQuest("На тарелке " + plated + "/" + Goal, new[] { FryHint() });
-            if (plated == Goal) DrawButton(KitchenAction, "К столу");
+            DrawQuestPaper(new Rect(24, 178, 365, 87));
+            Text(new Rect(58, 201, 294, 36), "Подгорело " + burntCount + " из " + BurnLimit, small, Ink);
         }
 
         [SerializeField] private Texture2D batter;

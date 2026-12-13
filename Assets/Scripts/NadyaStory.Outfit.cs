@@ -132,7 +132,7 @@ namespace VseNaSvoihMestah
 
         private void DrawPhone(Vector2 p)
         {
-            DrawPaper(new Rect(703, 79, 799, 746));
+            DrawQuestPaper(new Rect(703, 79, 799, 746));
             Text(new Rect(745, 153, 708, 58), "Звонит Артём", outfitHand, DeskAccent);
             Text(new Rect(752, 234, 689, 98), "«Надь, привет! Это я. Ты уже готова?»", button, DeskInk);
             if (!HasDialogue)
@@ -174,16 +174,22 @@ namespace VseNaSvoihMestah
         {
             DrawWorkspaceBackground(roomBackground);
             Fill(Stage, new Color(.13f,.08f,.06f,.65f));
-            // Standing mirror with a reflected slice of the bedroom and a brass inner rim.
-            Rect frame = new Rect(131, 75, 494, 758);
-            Fill(frame, new Color(.26f,.13f,.08f));
-            Border(frame, DeskPaperShade, 4);
-            Border(new Rect(147,91,462,726), Honey, 3);
-            GUI.DrawTextureWithTexCoords(MirrorPane, roomBackground, new Rect(.79f,.06f,-.31f,.88f));
-            Fill(MirrorPane, new Color(.86f,.86f,.74f,.57f));
+            Rect rim = new Rect(78, 20, 600, 833);
+            // The reflective strip follows the curved opening inside the independent frame.
+            for (int i = 0; i < 36; i++)
+            {
+                float t = (i + .5f) / 36;
+                float inset = 31 * (1 - Mathf.Sqrt(Mathf.Clamp01(1 - Mathf.Pow(Mathf.Max(0, .13f - Mathf.Min(t, 1 - t)) / .13f, 2))));
+                float h = MirrorPane.height / 36;
+                var strip = new Rect(MirrorPane.x + inset, MirrorPane.y + i * h, MirrorPane.width - 2 * inset, h);
+                var uv = new Rect(.79f - .31f * inset / MirrorPane.width, .06f + (1 - (i + 1f) / 36) * .88f,
+                    -.31f * strip.width / MirrorPane.width, .88f / 36);
+                GUI.DrawTextureWithTexCoords(strip, roomBackground, uv);
+                Fill(strip, new Color(.86f,.86f,.74f,.57f));
+            }
             Ellipse(new Rect(263,738,230,39), new Color(.18f,.12f,.09f,.32f));
-            Border(MirrorPane, DeskInk, 4);
-            DrawPaper(new Rect(703, 79, 799, 746));
+            GUI.DrawTexture(rim, Art("MirrorRim"));
+            DrawQuestPaper(new Rect(703, 79, 799, 746));
             if (outfitHand == null)
             {
                 outfitHand = MakeStyle(32, FontStyle.Normal, TextAnchor.MiddleCenter);
@@ -195,7 +201,7 @@ namespace VseNaSvoihMestah
                 : outfit.Bottom < 0 ? "Надя: Юбка или джинсы? Мы идём к реке."
                 : outfit.Pin < 0 ? "Лена: Выбери брошку. Ромашка от бабушки."
                 : outfit.Place < 0 ? "Лена: Куда приколем? Нажми на плюс."
-                : !outfit.Fastened ? "Лена: Я подержу, а ты застегни булавку."
+                : !outfit.Fastened ? "Лена: Потяни золотую бусинку вправо до замочка."
                 : "Надя: Вот так мне нравится!";
             Text(new Rect(717, 87, 771, 59), hint, outfitHand, DeskInk);
             for (int i = 0; i < 9; i++)
@@ -222,13 +228,21 @@ namespace VseNaSvoihMestah
             }
             if (outfit.Place >= 0 && !outfit.Fastened)
             {
-                Text(new Rect(728,715,430,39), "Проведи от петельки к замку", button, DeskInk);
-                Fill(new Rect(795,786,298,5), DeskPaperShade);
-                Ellipse(PinStart, DeskAccent);
-                Ellipse(new Rect(780,773,30,30), DeskPaper);
-                Fill(PinEnd, DeskAccent);
-                Text(PinEnd, "→", button, Cream);
-                if (closingPin) Fill(new Rect(795,784,Mathf.Clamp(p.x-795,0,298),8), DeskInk);
+                Text(new Rect(725, 710, 440, 42), closingPin ? "Отпусти у замочка" : "Зажми бусинку и веди вправо", button, DeskInk);
+                float pinX = closingPin ? Mathf.Clamp(p.x, PinStart.center.x, PinEnd.center.x) : PinStart.center.x;
+                Fill(new Rect(793, 783, 300, 10), new Color(.53f,.31f,.10f));
+                Fill(new Rect(793, 784, 300, 3), Honey);
+                Ellipse(PinStart, DeskInk);
+                Ellipse(ResizeAtCenter(PinStart,.7f,.7f), DeskPaper);
+                for (int i = 0; i < 3; i++)
+                    Text(new Rect(855 + 60 * i, 745, 56, 35), "→", button, DeskInk);
+                Ellipse(PinEnd, DeskInk);
+                Ellipse(ResizeAtCenter(PinEnd,.78f,.78f), Honey);
+                Fill(new Rect(1077,781,31,14), DeskInk);
+                Rect bead = new Rect(pinX - 23, 765, 46, 46);
+                Ellipse(bead, new Color(.49f,.23f,.06f));
+                Ellipse(ResizeAtCenter(bead,.85f,.85f), new Color(.99f,.64f,.16f));
+                Ellipse(new Rect(pinX - 12, 773, 14, 11), Cream);
             }
             else
                 Text(new Rect(716,749,456,65), outfit.Ready ? "Брошка застёгнута" : "Нажми на вещь для примерки", button, DeskInk);

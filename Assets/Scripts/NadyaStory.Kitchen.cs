@@ -5,7 +5,7 @@ namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
-        private enum KitchenPhase { Search, ClearStove, StorePot, TakePan, PlacePan, LightStove }
+        private enum KitchenPhase { Search, ClearStove, StorePot, PlacePan, LightStove, FetchCream }
         private enum PancakeStage { Empty, FirstSide, SecondSide, Burnt }
 
         private static readonly Item[] AllItems =
@@ -23,12 +23,13 @@ namespace VseNaSvoihMestah
             { Spot.Fridge, new[] { Item.Egg } }
         };
 
+        private static readonly Rect CreamArea = new Rect(792, 569, 153, 99);
         private static readonly Rect CabinetBack = new Rect(1285, 800, 250, 58);
         private static readonly Rect SinkArea = new Rect(52, 282, 421, 304);
         private static readonly Rect BoardArea = new Rect(646, 346, 319, 220);
         private static readonly Rect GraterArea = new Rect(1000, 306, 172, 245);
         private static readonly Rect BowlArea = new Rect(1208, 310, 280, 241);
-        private static readonly Rect PeelerArea = new Rect(666, 341, 88, 59);
+        private static readonly Rect PeelerArea = new Rect(654, 329, 125, 80);
         private static readonly Rect SpoonArea = new Rect(1517, 375, 66, 166);
         private static readonly Rect KitchenAction = new Rect(1280, 799, 252, 60);
         private static readonly Rect GratingZone = new Rect(432, 314, 249, 367);
@@ -40,13 +41,19 @@ namespace VseNaSvoihMestah
         private static readonly Rect TurnerArea = new Rect(1190, 379, 273, 78);
         private static readonly Vector2[] FryPositions =
         {
-            new Vector2(637, 455), new Vector2(789, 455)
+            new Vector2(648, 393), new Vector2(782, 393),
+            new Vector2(648, 521), new Vector2(782, 521)
         };
 
         private readonly HashSet<Item> collected = new HashSet<Item>();
         private readonly Dictionary<Item, IngredientState> ingredientStates = new Dictionary<Item, IngredientState>();
         private bool kitchenIntroComplete;
-        private enum StoolPlace { Sink, Buffet, Table }
+        private enum StoolPlace { Sink, Buffet, Table, Window }
+        private static readonly Rect WindowArea = new Rect(0, 100, 177, 456);
+        private static readonly Rect HangingPan = new Rect(1130, 330, 77, 124);
+        private bool AtWindow => stoolPlace == StoolPlace.Window;
+        private float panMove;
+        private float waterUntil;
         [SerializeField] private Vector2 buffetStool = new Vector2(350, 785);
         private StoolPlace stoolPlace;
         private bool AtTable => stoolPlace == StoolPlace.Table;
@@ -58,23 +65,27 @@ namespace VseNaSvoihMestah
         private bool fridgeCleared;
         private Spot? openCabinet;
         private Item? draggedIngredient;
+        private const float StirLength = 245;
+        private const float StirDuration = 0.62f;
+        private float stirFinish;
         private float mixingDistance;
         private Vector2 lastPointer;
         private bool mixFinished;
         private KitchenPhase kitchenPhase;
-        private Vector2 StoolFeet => stoolPlace == StoolPlace.Buffet ? buffetStool : AtTable ? movedStool : parkedStool;
+        private Vector2 StoolFeet => AtWindow ? new Vector2(102, 785) : stoolPlace == StoolPlace.Buffet ? buffetStool : AtTable ? movedStool : parkedStool;
         private static readonly Rect PotInDrawer = new Rect(582, 205, 410, 350);
 
         private void MoveStool(float x)
         {
-            if (x < (buffetStool.x + parkedStool.x) / 2)
+            if (x < 213) stoolPlace = StoolPlace.Window;
+            else if (x < (buffetStool.x + parkedStool.x) / 2)
                 stoolPlace = StoolPlace.Buffet;
             else if (x > (movedStool.x + parkedStool.x) / 2)
                 stoolPlace = StoolPlace.Table;
             else
                 stoolPlace = StoolPlace.Sink;
             ShowNotice(stoolPlace == StoolPlace.Sink ? "Проход свободен" :
-                AtTable ? "Табурет у стола. Нажми, чтобы залезть." : "Табурет у буфета. Нажми, чтобы залезть.");
+                AtWindow ? "Табурет у окна. Залезь и выгляни во двор." : AtTable ? "Табурет у стола. Нажми, чтобы залезть." : "Табурет у буфета. Нажми, чтобы залезть.");
         }
 
         private static Rect StoolArea(Vector2 feet)
@@ -84,11 +95,10 @@ namespace VseNaSvoihMestah
 
         private bool IsStoveHotspotActive(Spot spot)
         {
-            if (spot == Spot.PanStorage)
-                return kitchenPhase == KitchenPhase.TakePan;
+            if (spot == Spot.PanStorage) return false;
             if (spot == Spot.StoveControl)
                 return kitchenPhase == KitchenPhase.LightStove;
-            return kitchenPhase == KitchenPhase.ClearStove || kitchenPhase == KitchenPhase.PlacePan;
+            return kitchenPhase == KitchenPhase.ClearStove;
         }
 
         private Texture2D SideHotspotTexture(Spot spot)
@@ -103,8 +113,6 @@ namespace VseNaSvoihMestah
             }
             if (spot == Spot.Stove && kitchenPhase == KitchenPhase.ClearStove)
                 return stovePot;
-            if (spot == Spot.PanStorage && kitchenPhase == KitchenPhase.TakePan)
-                return panSide;
             return null;
         }
 
@@ -158,6 +166,15 @@ namespace VseNaSvoihMestah
 
             switch (spot)
             {
+                case Spot.Window:
+                    if (!standingOnStool || !AtWindow)
+                    {
+                        ShowNotice("Пододвинь табурет к окну и встань на него.");
+                        return;
+                    }
+                    notice = null;
+                    view = View.Window;
+                    return;
                 case Spot.Table:
                     InteractTable();
                     return;
@@ -231,39 +248,16 @@ namespace VseNaSvoihMestah
         private void InteractStove(Spot spot)
         {
             if (!IsStoveHotspotActive(spot)) return;
-            if (kitchenPhase == KitchenPhase.Search)
-                return;
-
-            if (standingOnStool || AtTable)
-            {
-                ShowNotice("Слезь с табурета и отодвинь его влево, чтобы освободить проход к плите.");
-                return;
-            }
-
-            if (spot == Spot.PanStorage)
-            {
-                if (kitchenPhase == KitchenPhase.TakePan)
-                {
-                    kitchenPhase = KitchenPhase.PlacePan;
-                    ShowNotice("Поставь сковороду на плиту");
-                }
-                else
-                    ShowNotice("Сначала освободи конфорку");
-                return;
-            }
-
             switch (kitchenPhase)
             {
                 case KitchenPhase.ClearStove:
+                    if (!standingOnStool || !AtTable)
+                    {
+                        ShowNotice("Встань на табурет у рабочего стола, чтобы достать кастрюлю.");
+                        return;
+                    }
                     kitchenPhase = KitchenPhase.StorePot;
-                    ShowNotice("Теперь убери кастрюлю в нижний ящик.");
-                    break;
-                case KitchenPhase.TakePan:
-                    ShowNotice("Сковорода справа от плиты");
-                    break;
-                case KitchenPhase.PlacePan:
-                    kitchenPhase = KitchenPhase.LightStove;
-                    ShowNotice("Сковорода на плите. Нажми на ручку конфорки.");
+                    ShowNotice("Слезь и отодвинь табурет. Убери кастрюлю в нижний ящик.");
                     break;
                 case KitchenPhase.LightStove:
                     view = View.Frying;
@@ -284,11 +278,19 @@ namespace VseNaSvoihMestah
             }
 
             Spot spot = openCabinet.Value;
+            if (spot == Spot.Fridge && kitchenPhase == KitchenPhase.FetchCream && SpriteContains(CreamArea, sourCream, pointer))
+            {
+                openCabinet = null;
+                PlaySound(drawerSound);
+                ShowMeal();
+                return;
+            }
             if (spot == Spot.Drawer && kitchenPhase == KitchenPhase.StorePot && PotInDrawer.Contains(pointer))
             {
-                kitchenPhase = KitchenPhase.TakePan;
+                kitchenPhase = KitchenPhase.PlacePan;
+                panMove = 0;
                 PlaySound(drawerSound);
-                ShowNotice("Кастрюля на месте. Теперь можно взять сковороду.");
+                CloseStorage();
                 return;
             }
             Texture2D cover = CabinetCoverTexture(spot);
@@ -477,7 +479,7 @@ namespace VseNaSvoihMestah
             {
                 if (StateOf(Item.Egg) != IngredientState.Added)
                     return "Разбей яйцо в миску.";
-                return ReadyToMix() ? "Возьми ложку и перемешай." : "Добавь муку и соль.";
+                return ReadyToMix() ? "Проведи ложкой по миске пару раз." : "Добавь муку и соль.";
             }
             if (AllPeeled())
                 return "Нажми на тёрку.";
@@ -486,24 +488,38 @@ namespace VseNaSvoihMestah
                 if (IsPotato(item) && StateOf(item) == IngredientState.Raw)
                     return "Перетащи картошку в раковину.";
             }
-            return "На доске нажми на овощ, чтобы почистить.";
+            if (StateOf(Item.Onion) == IngredientState.OnBoard) return "Нажми на луковицу и сними шелуху руками.";
+            return "Перенеси овощ на доску и нажми на него.";
         }
 
         private void UpdatePreparation(Vector2 pointer)
         {
+            if (stirFinish > 0)
+            {
+                stirFinish = Mathf.Max(0, stirFinish - Time.unscaledDeltaTime);
+                if (stirFinish == 0)
+                {
+                    mixFinished = true;
+                    ShowNotice("Бабушка: Хорошо перемешала. Пойдём к плите.");
+                }
+                return;
+            }
             if (mixFinished)
             {
                 if (ClickPressed() && KitchenAction.Contains(pointer))
                 {
                     view = View.Side;
                     kitchenPhase = KitchenPhase.ClearStove;
-                    ShowNotice("Слезь и отодвинь табурет. Сними кастрюлю с плиты.");
+                    ShowNotice("Сними кастрюлю с плиты, пока стоишь на табурете.");
                 }
                 return;
             }
 
             if (ClickPressed())
                 StartPreparationDrag(pointer);
+            if (draggedIngredient.HasValue && IsPotato(draggedIngredient.Value) && SinkArea.Contains(pointer)
+                && StateOf(draggedIngredient.Value) == IngredientState.Raw)
+                waterUntil = Time.unscaledTime + .55f;
             if (draggedIngredient.HasValue && MouseHeld())
                 UpdatePreparationDrag(pointer);
             if (draggedIngredient.HasValue && MouseReleased())
@@ -561,7 +577,8 @@ namespace VseNaSvoihMestah
                 }
                 if (item == Item.Onion && state == IngredientState.OnBoard)
                 {
-                    SetIngredient(item, IngredientState.Peeled);
+                    view = View.Onion;
+                    notice = null;
                     return;
                 }
                 if (state != IngredientState.OnBoard)
@@ -575,7 +592,7 @@ namespace VseNaSvoihMestah
             if (ClickPressed())
                 return;
             float distance = Vector2.Distance(pointer, lastPointer);
-            if (distance > 135)
+            if (distance > 135 && draggedIngredient != Item.Spoon)
                 return;
 
             if (draggedIngredient == Item.Peeler)
@@ -588,14 +605,13 @@ namespace VseNaSvoihMestah
                     return;
                 }
             }
-            else if (draggedIngredient == Item.Spoon && SpriteContains(BowlArea, BowlTexture(), pointer))
+            else if (draggedIngredient == Item.Spoon && BowlArea.Contains(lastPointer) && SpriteContains(BowlArea, BowlTexture(), pointer))
             {
-                mixingDistance += distance;
-                if (mixingDistance >= 300)
+                mixingDistance += Mathf.Min(110, distance);
+                if (mixingDistance >= StirLength)
                 {
                     draggedIngredient = null;
-                    mixFinished = true;
-                    ShowNotice("Бабушка: Хорошо перемешала. Пойдём к плите.");
+                    stirFinish = StirDuration;
                 }
             }
         }

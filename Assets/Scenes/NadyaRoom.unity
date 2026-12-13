@@ -57,9 +57,9 @@ MonoBehaviour:
   youngNadya: {fileID: 0}
   grandmother: {fileID: 0}
   letterSprite: {fileID: 2800000, guid: fbcaf5c57a5ffb7b3e08e6a7a5380a97, type: 3}
-  letterInHands: {fileID: 2800000, guid: 2ec9a7ff50f86ab6b4eb34373e00246f, type: 3}
+  letterInHands: {fileID: 2800000, guid: 68e4ac6efbb8407db5c9906de419eb8c, type: 3}
   preparationBackground: {fileID: 0}
-  mealIllustration: {fileID: 2800000, guid: fd0b7ff6ae009627a9576734a6db0807, type: 3}
+  mealIllustration: {fileID: 2800000, guid: c8616a5ba6a2473ea99cbcc1511c1090, type: 3}
   interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
   rawIngredientArt: []
   washedPotatoArt: {fileID: 0}
@@ -75,7 +75,7 @@ MonoBehaviour:
       width: 0.2822266
       height: 0.9238281
   writingFont: {fileID: 12800000, guid: 5eef470908f25e6283ae915feedf0da6, type: 3}
-  caseClosedArt: {fileID: 2800000, guid: 6c0d46a074dc58e8a1c2d7aed0665b31, type: 3}
+  caseClosedArt: {fileID: 2800000, guid: ba93b8da525249b28bef20c503359b03, type: 3}
   caseOpenArt: {fileID: 2800000, guid: 8d4882b0ff365bb49639377de0132c36, type: 3}
   cameraArt: {fileID: 2800000, guid: 1f76e74458765a938666cca108cabed1, type: 3}
   dollArt: {fileID: 2800000, guid: 51ed5a4a4e8555f5a4f4c9eb1c3b1318, type: 3}
@@ -84,9 +84,9 @@ MonoBehaviour:
   photosArt: {fileID: 2800000, guid: 29f4e683d47156fda68e526b1b869248, type: 3}
   filmArt: {fileID: 2800000, guid: 4e3277bd460654cbae2a8391b6ba75e8, type: 3}
   ticketArt: {fileID: 2800000, guid: bf18ba3c4d2153cd8e6bfdeaaff930e4, type: 3}
-  dresserArt: {fileID: 2800000, guid: 18e4c2f7bab25e35a9d3e69edc1cf647, type: 3}
+  dresserArt: {fileID: 2800000, guid: 56c602d529394890a6262446e7b8c818, type: 3}
   sisters: {fileID: 2800000, guid: bab87a90a76c533eb6d91da07b4c3e5c, type: 3}
-  drawerInside: {fileID: 2800000, guid: afe9e14d1a286f47bb84babb5ba4ace6, type: 3}
+  drawerInside: {fileID: 2800000, guid: 9b51f46fd6a64c93bbc3bdd005e912dd, type: 3}
   walkSpeed: 295
   interactionDistance: 150
   fadeDuration: 0.44

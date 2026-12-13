@@ -59,13 +59,15 @@ namespace VseNaSvoihMestah
                 else return false;
                 return true;
             }
-            if (escape) BackFromPage();
+            if (escape || (page != Page.Home && ReturnPressed())) BackFromPage();
             else if (page == Page.Home)
             {
                 if (confirm || (click && HomeRow(0).Contains(point)))
                 {
+                    bool start = atTitle;
                     atTitle = false;
                     OpenPage(Page.Closed);
+                    if (start) BeginBirthday();
                 }
                 else if (click && HomeRow(1).Contains(point)) OpenPage(Page.Settings);
                 else if (click && HomeRow(2).Contains(point)) OpenPage(Page.Credits);
@@ -136,7 +138,7 @@ namespace VseNaSvoihMestah
             if (page == Page.Home)
             {
                 Text(new Rect(101, 171, 794, 224), "Всё на своих\nместах", coverTitle, Cream);
-                MenuLink(HomeRow(0), atTitle ? "Играть" : "Продолжить", true);
+                MenuLink(HomeRow(0), atTitle ? "Играть" : "Продолжить");
                 MenuLink(HomeRow(1), "Настройки");
                 MenuLink(HomeRow(2), "Авторы");
                 Text(new Rect(110, 782, 680, 48), "A / D  —  ходить      ·      Мышь  —  взаимодействовать", menuSmall, Cream);
@@ -149,9 +151,9 @@ namespace VseNaSvoihMestah
                 for (int i = 0; i < 5; i++)
                 {
                     Rect r = Level(i);
-                    Fill(r, soundLevel == i ? Honey : DeskAccent);
+                    StoryPaper.Button(r, questPanel, i == 0 ? "Выкл." : (i * 25) + "%", button, soundLevel == i || r.Contains(Pointer()));
                     if (r.Contains(Pointer())) Border(r,Cream,2);
-                    Text(r, i == 0 ? "Выкл." : (i * 25) + "%", button, soundLevel == i ? Ink : Cream);
+
                 }
                 DrawDeskButton(MotionRow, quietMotion ? "Движение уменьшено" : "Обычное движение", Pointer());
             }
@@ -163,16 +165,9 @@ namespace VseNaSvoihMestah
             MenuLink(BackTab, "Назад");
         }
 
-        private void MenuLink(Rect r, string label, bool primary = false)
+        private void MenuLink(Rect r, string label)
         {
-            bool hover = r.Contains(Pointer());
-            if (primary || hover)
-            {
-                Fill(r, hover ? Honey : Cream);
-                Fill(new Rect(r.x + 7, r.y + 7, 4, r.height - 14), DeskAccent);
-            }
-            else Fill(new Rect(r.x, r.yMax-1, r.width, 1), new Color(1,0.87f,0.68f,0.36f));
-            Text(new Rect(r.x + 27, r.y, r.width - 35, r.height), label, menuText, primary || hover ? DeskInk : Cream);
+            StoryPaper.Button(r, questPanel, label, menuText, r.Contains(Pointer()));
         }
 
         private void DrawAlbum()

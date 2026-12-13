@@ -13,8 +13,8 @@ namespace VseNaSvoihMestah
     public sealed partial class NadyaStory : MonoBehaviour
     {
         private enum Location { Bedroom, Kitchen }
-        private enum View { Side, Letter, Preparation, Grating, Frying, Meal, Peeling, Writing, Palette, Snapshot, Ticket, Case, Doll, Dresser, Makeup, DemoEnd }
-        private enum Spot { Letter, Drawer, Buffet, Cupboard, Fridge, Stool, Table, Stove, PanStorage, StoveControl, Palette, Case, Doll, Dresser }
+        private enum View { Side, Letter, Preparation, Grating, Frying, Meal, Peeling, Writing, Palette, Snapshot, Ticket, Case, Doll, Dresser, Makeup, DemoEnd, Onion, GrandmaFrying, Prologue, Window }
+        private enum Spot { Letter, Drawer, Buffet, Cupboard, Fridge, Stool, Table, Stove, PanStorage, StoveControl, Palette, Case, Doll, Dresser, Window }
         private enum Item { Bowl, Grater, Potato, Onion, Egg, Flour, Salt, Potato2, Potato3, Peeler, Spoon, Oil }
         private enum IngredientState { Raw, Washed, OnBoard, Peeled, Grated, Added }
 
@@ -124,6 +124,23 @@ namespace VseNaSvoihMestah
         private Action afterDialogue;
         private AudioSource sounds;
 
+        private readonly System.Collections.Generic.Dictionary<string, Texture2D> sceneArt = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        private Texture2D Art(string name)
+        {
+            if (!sceneArt.TryGetValue(name, out var texture))
+                sceneArt[name] = texture = Resources.Load<Texture2D>("Story/" + name);
+            return texture;
+        }
+
+        private void BeginBirthday()
+        {
+            view = View.Prologue;
+            Say(() => view = View.Side,
+                new DialogueLine("Лена", "Надюш, давай сфотографируемся все вместе, пока бабушка не задула свечи!"),
+                new DialogueLine("Мама", "Надя, сходишь за фотоаппаратом? Он где-то в твоей комнате. И фотобумагу захвати."),
+                new DialogueLine("Надя", "Хорошо, сейчас схожу. Только дождитесь меня!"));
+        }
+
         private bool IsBedroom => location == Location.Bedroom;
         private bool HasDialogue => dialogue != null && dialogueIndex >= 0 && dialogueIndex < dialogue.Length;
         private bool SideControls => page == Page.Closed && view == View.Side && !HasDialogue && !transitioning;
@@ -204,10 +221,12 @@ namespace VseNaSvoihMestah
                 return;
             }
 
-            if (BackPressed())
+            if (BackPressed() && (openCabinet.HasValue || IsBedroom || view == View.Onion || view == View.Window))
             {
                 if (openCabinet.HasValue)
                     CloseStorage();
+                else if (view == View.Onion) LeaveOnion();
+                else if (view == View.Window) view = View.Side;
                 else if (view == View.Makeup && referencePreview)
                     referencePreview = false;
                 else if (IsBedroom && view != View.Side && view != View.Makeup && view != View.DemoEnd)
@@ -240,6 +259,15 @@ namespace VseNaSvoihMestah
                         SwitchScene(BedroomScene);
                     }
                     break;
+                case View.Window:
+                    if (ClickPressed() && CabinetBack.Contains(pointer)) view = View.Side;
+                    break;
+                case View.GrandmaFrying:
+                    AdvanceGrandma(Time.unscaledDeltaTime);
+                    break;
+                case View.Onion:
+                    UpdateOnion(pointer);
+                    break;
                 case View.Peeling:
                     UpdatePeeling(pointer);
                     break;
@@ -266,6 +294,16 @@ namespace VseNaSvoihMestah
 
         private void UpdateSide(Vector2 pointer)
         {
+            if (!IsBedroom && kitchenPhase == KitchenPhase.PlacePan)
+            {
+                panMove = Mathf.MoveTowards(panMove, 1, Time.unscaledDeltaTime / 1.35f);
+                if (panMove >= 1)
+                {
+                    kitchenPhase = KitchenPhase.LightStove;
+                    ShowNotice("Бабушка: Сковорода на месте. Теперь поверни ручку плиты.");
+                }
+                return;
+            }
             if (!SideControls || (!IsBedroom && UpdateStool(pointer)))
                 return;
 
@@ -288,6 +326,11 @@ namespace VseNaSvoihMestah
             result = default;
             if (!IsBedroom && KitchenQuestArea.Contains(pointer))
                 return false;
+            if (!IsBedroom && WindowArea.Contains(pointer))
+            {
+                result = new Hotspot { Id = Spot.Window, Area = WindowArea };
+                return true;
+            }
             if (!IsBedroom && FindFixture(pointer, null, out Fixture f))
             {
                 result = new Hotspot { Id = f.Id, Area = f.Area };
@@ -326,7 +369,7 @@ namespace VseNaSvoihMestah
         private void Interact(Hotspot spot)
         {
             Rect target = HotspotArea(spot);
-            bool atCabinet = standingOnStool && AtTable && spot.Id == Spot.Cupboard;
+            bool atCabinet = standingOnStool && AtTable && (spot.Id == Spot.Cupboard || spot.Id == Spot.Stove);
             if (!atCabinet && Mathf.Abs(playerX - target.center.x) > interactionDistance + target.width / 2)
             {
                 ShowNotice("Подойди ближе");
@@ -442,12 +485,15 @@ namespace VseNaSvoihMestah
 #endif
         }
 
-        private static bool BackPressed()
+        private static bool BackPressed() => EscapePressed() || ReturnPressed();
+
+        private static bool ReturnPressed()
         {
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-            return Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+            var keyboard = Keyboard.current;
+            return keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
 #else
-            return Input.GetKeyDown(KeyCode.Escape);
+            return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
 #endif
         }
 
@@ -455,9 +501,9 @@ namespace VseNaSvoihMestah
         {
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
             Keyboard keyboard = Keyboard.current;
-            return keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame);
+            return keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || ReturnPressed());
 #else
-            return Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return);
+            return Input.GetKeyDown(KeyCode.Space) || ReturnPressed();
 #endif
         }
 
