@@ -314,6 +314,8 @@ MonoBehaviour:
   outlinePx: 4
   returnSceneName: NadyaRoom
   devShortcuts: 0
+  momRoom: {fileID: 2800000, guid: 01329d46dcc2f164ea42463c47a95736, type: 3}
+  calculatorArt: {fileID: 2800000, guid: 98a0774e20914254dba2503da29072e9, type: 3}
 --- !u!4 &711431250
 Transform:
   m_ObjectHideFlags: 0

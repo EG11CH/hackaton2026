@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
@@ -29,6 +31,7 @@ namespace VseNaSvoihMestah
         {
             Intro,
             PaintWorks,
+            MomRoom,
             MomAnalysis,
             Argument,
             MomSees,
@@ -52,6 +55,7 @@ namespace VseNaSvoihMestah
         private enum DialogueNext
         {
             None,
+            Custom,
             IntroFinished,
             PaintFinished,
             ProgramsFinished,
@@ -446,6 +450,9 @@ namespace VseNaSvoihMestah
                 case Phase.PaintWorks:
                     UpdatePaint(pointer, click, held, released);
                     break;
+                case Phase.MomRoom:
+                    UpdateMomRoom(pointer, click);
+                    break;
                 case Phase.MomAnalysis:
                     UpdateMom(pointer, click);
                     break;
@@ -662,17 +669,17 @@ namespace VseNaSvoihMestah
             {
                 Vector2 c = Vector2.Lerp(start, point, (float)i / samples);
                 for (int y = Mathf.Max(0, (int)c.y - 29); y <= Mathf.Min(PaintHeight - 1, (int)c.y + 29); y++)
-                for (int x = Mathf.Max(0, (int)c.x - 35); x <= Mathf.Min(PaintWidth - 1, (int)c.x + 35); x++)
-                {
-                    int n = y * PaintWidth + x;
-                    float dx = (x - c.x) / 35f, dy = (y - c.y) / 29f;
-                    float d = dx * dx + dy * dy;
-                    byte a = (byte)(255 * Mathf.Clamp01((1 - d) * 2.8f));
-                    if (a <= strokes[n].a) continue;
-                    if (strokes[n].a < 128 && a >= 128) covered++;
-                    strokes[n].a = a;
-                    paintDirty = true;
-                }
+                    for (int x = Mathf.Max(0, (int)c.x - 35); x <= Mathf.Min(PaintWidth - 1, (int)c.x + 35); x++)
+                    {
+                        int n = y * PaintWidth + x;
+                        float dx = (x - c.x) / 35f, dy = (y - c.y) / 29f;
+                        float d = dx * dx + dy * dy;
+                        byte a = (byte)(255 * Mathf.Clamp01((1 - d) * 2.8f));
+                        if (a <= strokes[n].a) continue;
+                        if (strokes[n].a < 128 && a >= 128) covered++;
+                        strokes[n].a = a;
+                        paintDirty = true;
+                    }
             }
             previousDab = point;
         }
@@ -713,14 +720,14 @@ namespace VseNaSvoihMestah
             Texture2D source = GetColorTexture(workIndex);
             if (painted == null)
                 painted = new Texture2D(PaintWidth, PaintHeight, TextureFormat.RGBA32, false)
-                    { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             for (int y = 0; y < PaintHeight; y++)
-            for (int x = 0; x < PaintWidth; x++)
-            {
-                Color32 color = source.GetPixelBilinear((x + .5f) / PaintWidth, (y + .5f) / PaintHeight);
-                color.a = 0;
-                strokes[y * PaintWidth + x] = color;
-            }
+                for (int x = 0; x < PaintWidth; x++)
+                {
+                    Color32 color = source.GetPixelBilinear((x + .5f) / PaintWidth, (y + .5f) / PaintHeight);
+                    color.a = 0;
+                    strokes[y * PaintWidth + x] = color;
+                }
             paintDirty = true;
         }
 
@@ -733,7 +740,10 @@ namespace VseNaSvoihMestah
                     if (click && ArgumentButtonRects[i].Contains(pointer))
                     {
                         ChosenArgument = i;
-                        TransitionTo(Phase.Argument);
+                        if (phase == Phase.MomRoom)
+                            OnMomRoomArgumentChosen();
+                        else
+                            TransitionTo(Phase.Argument);
                         return;
                     }
                 }
@@ -755,7 +765,10 @@ namespace VseNaSvoihMestah
                     if (attachedProgramCount == 3 && !programsDialogueShown)
                     {
                         programsDialogueShown = true;
-                        StartDialogue("Мама", "Экономика закрывает все три вопроса.", DialogueNext.ProgramsFinished);
+                        if (phase == Phase.MomRoom)
+                            OnMomRoomProgramsCompleted();
+                        else
+                            StartDialogue("Мама", "Экономика закрывает все три вопроса.", DialogueNext.ProgramsFinished);
                     }
                     return;
                 }
@@ -825,7 +838,7 @@ namespace VseNaSvoihMestah
             if (phase == Phase.PaintWorks && portraitGateTarget == Character.Mom && paintGateWaiting)
             {
                 paintGateWaiting = false;
-                TransitionTo(Phase.MomAnalysis);
+                TransitionTo(Phase.MomRoom);
                 return;
             }
 
@@ -942,8 +955,11 @@ namespace VseNaSvoihMestah
                     break;
 
                 case DialogueNext.PaintFinished:
-                    BeginPortraitGate(Character.Mom, "Нажми на портрет мамы");
-                    paintGateWaiting = true;
+                    TransitionTo(Phase.MomRoom);
+                    break;
+
+                case DialogueNext.Custom:
+                    AdvanceMomRoomDialogue();
                     break;
 
                 case DialogueNext.ProgramsFinished:
@@ -1272,6 +1288,10 @@ namespace VseNaSvoihMestah
                     ResetCurrentWork();
                     break;
 
+                case Phase.MomRoom:
+                    EnterMomRoom();
+                    break;
+
                 case Phase.MomAnalysis:
                     activeCharacter = Character.Mom;
                     attachedProgramCount = 0;
@@ -1372,7 +1392,11 @@ namespace VseNaSvoihMestah
                 case Phase.PaintWorks:
                     placedCount = 3;
                     workIndex = 2;
-                    TransitionTo(Phase.MomAnalysis);
+                    TransitionTo(Phase.MomRoom);
+                    break;
+
+                case Phase.MomRoom:
+                    MomRoomDevSkip();
                     break;
 
                 case Phase.MomAnalysis:
@@ -1520,6 +1544,9 @@ namespace VseNaSvoihMestah
                 case Phase.PaintWorks:
                     DrawPaint();
                     break;
+                case Phase.MomRoom:
+                    DrawMomRoom();
+                    break;
                 case Phase.MomAnalysis:
                     DrawMom();
                     break;
@@ -1614,7 +1641,7 @@ namespace VseNaSvoihMestah
             if (!WorkReady && canvas.Contains(pointerPosition))
                 Border(canvas, Honey, 3f);
 
-            DrawPortraits();
+            DrawPortrait(Character.Nadya);
             DrawNotice();
             DrawDialogue();
         }
@@ -1629,22 +1656,29 @@ namespace VseNaSvoihMestah
                 "Сравни жильё, расходы и практику"
             });
 
-            DrawProgramCards();
-            DrawSheet(ProgramSheetRect, SheetAngle);
-            if (selectedProgram >= 0)
-                DrawProgramDetail();
-
+            DrawMomAnalysisOverlay();
             if (showArgumentChoices)
-            {
-                Text(new Rect(360f, 620f, 880f, 54f), "С какого аргумента начнёт мама?", titleStyle, Cream);
-                string[] labels = { "Жильё", "Расходы", "Практика" };
-                for (int i = 0; i < ArgumentButtonRects.Length; i++)
-                    DrawCardButton(ArgumentButtonRects[i], labels[i], false, ArgumentButtonRects[i].Contains(pointerPosition));
-            }
+                DrawArgumentChoiceButtons();
 
             DrawPortraits();
             DrawNotice();
             DrawDialogue();
+        }
+
+        private void DrawMomAnalysisOverlay()
+        {
+            DrawProgramCards();
+            DrawSheet(ProgramSheetRect, SheetAngle);
+            if (selectedProgram >= 0)
+                DrawProgramDetail();
+        }
+
+        private void DrawArgumentChoiceButtons()
+        {
+            Text(new Rect(360f, 620f, 880f, 54f), "С какого аргумента начнёт мама?", titleStyle, Cream);
+            string[] labels = { "Жильё", "Расходы", "Практика" };
+            for (int i = 0; i < ArgumentButtonRects.Length; i++)
+                DrawCardButton(ArgumentButtonRects[i], labels[i], false, ArgumentButtonRects[i].Contains(pointerPosition));
         }
 
         private void DrawArgument()
@@ -2518,6 +2552,8 @@ namespace VseNaSvoihMestah
 
             for (int row = 0; row < designCellHover.Length; row++)
                 designCellHover[row] = phase == Phase.MomSees && momSeesStep == MomSeesStep.Corrections && !designCellsResolved[row] && IsPointerInSheetCell(pointer, MomSeesSheetRect, SheetAngle, row, 0);
+
+            RefreshMomRoomHover(pointer);
         }
 
         private void UpdateOutlineCache()
@@ -2538,6 +2574,7 @@ namespace VseNaSvoihMestah
 
             if (gateActive && gateType == GateType.Portrait)
                 BuildOutline(portraitGateTarget == Character.Nadya ? nadyaArt : momArt);
+
         }
 
         private Texture2D GetCachedOutline(Texture2D source)
@@ -2880,5 +2917,630 @@ namespace VseNaSvoihMestah
                 Mathf.Lerp(a.width, b.width, t),
                 Mathf.Lerp(a.height, b.height, t));
         }
+
+        [Header("Комната мамы")]
+        [SerializeField] private Texture2D momRoom;
+        [SerializeField] private Texture2D calculatorArt; // Используется в окне калькулятора, а не для клика по фону.
+
+        // Контуры заданы по исходному фону комнаты 1280x720.
+        // Фон растягивается на игровую область 1600x900, поэтому координаты
+        // автоматически масштабируются вместе с ним.
+        private const float MomRoomSourceWidth = 1280f;
+        private const float MomRoomSourceHeight = 720f;
+        private static readonly Vector2[] MomRoomPhoneContour =
+        {
+            new Vector2(55f, 391f), new Vector2(61f, 381f), new Vector2(73f, 375f),
+            new Vector2(88f, 370f), new Vector2(92f, 362f), new Vector2(102f, 356f),
+            new Vector2(137f, 353f), new Vector2(154f, 356f), new Vector2(169f, 365f),
+            new Vector2(178f, 377f), new Vector2(181f, 399f), new Vector2(173f, 411f),
+            new Vector2(157f, 417f), new Vector2(113f, 418f), new Vector2(91f, 412f),
+            new Vector2(73f, 409f), new Vector2(60f, 402f)
+        };
+        private static readonly Vector2[] MomRoomCalculatorContour =
+        {
+            new Vector2(617f, 395f), new Vector2(620f, 372f), new Vector2(631f, 362f),
+            new Vector2(645f, 358f), new Vector2(648f, 341f), new Vector2(653f, 328f),
+            new Vector2(669f, 326f), new Vector2(680f, 340f), new Vector2(682f, 353f),
+            new Vector2(695f, 357f), new Vector2(701f, 371f), new Vector2(703f, 391f),
+            new Vector2(693f, 402f), new Vector2(632f, 407f), new Vector2(621f, 402f)
+        };
+        private static readonly Vector2[] MomRoomBrochuresContour =
+        {
+            new Vector2(763f, 397f), new Vector2(769f, 389f), new Vector2(780f, 384f),
+            new Vector2(795f, 387f), new Vector2(854f, 397f), new Vector2(864f, 405f),
+            new Vector2(862f, 413f), new Vector2(851f, 419f), new Vector2(784f, 416f),
+            new Vector2(766f, 408f)
+        };
+
+        private static readonly Rect MomRoomProgramCloseRect = new Rect(1410f, 90f, 110f, 48f);
+        private static readonly Rect MomRoomCalculatorCloseRect = new Rect(1410f, 90f, 110f, 48f);
+        private static readonly Rect MomRoomCalculatorPanelRect = new Rect(70f, 65f, 1460f, 770f);
+        private static readonly Rect MomRoomCalculatorDisplayRect = new Rect(930f, 155f, 350f, 76f);
+        private static readonly Rect MomRoomCalculatorTapeRect = new Rect(930f, 250f, 350f, 455f);
+
+        private static readonly string[] MomRoomEconomyTagNames =
+        {
+            "Общежитие",
+            "Еда",
+            "Проезд",
+            "Учебники"
+        };
+
+        private static readonly int[] MomRoomEconomyTagAmounts = { 40, 220, 30, 25 };
+
+        private static readonly string[] MomRoomDesignTagNames =
+        {
+            "Общежитие",
+            "Еда",
+            "Проезд",
+            "Материалы",
+            "Программа для рисования",
+            "Планшет",
+            "Ноутбук"
+        };
+
+        private static readonly int[] MomRoomDesignTagAmounts = { 0, 220, 30, 60, 90, 1100, 1800 };
+
+        private readonly bool[] momRoomEconomyEntered = new bool[4];
+        private readonly bool[] momRoomDesignEntered = new bool[7];
+        private readonly List<string> momRoomEconomyTape = new List<string>();
+        private readonly List<string> momRoomDesignTape = new List<string>();
+        private readonly Queue<(string speaker, string text)> momRoomDialogueQueue = new Queue<(string speaker, string text)>();
+
+        private bool momRoomProgramOverlayOpen;
+        private bool momRoomCalculatorOpen;
+        private bool momRoomBrochuresDone;
+        private bool momRoomPhoneDone;
+        private bool momRoomCalculatorDone;
+        private bool momRoomActivitiesRemarkStarted;
+        private bool momRoomShowSheet;
+        private bool momRoomCalculatorDialogueStarted;
+        private bool momRoomDesignDormUnknown;
+        private int momRoomEconomyTotal;
+        private int momRoomDesignTotal;
+
+        private bool hoverMomRoomCalculator;
+        private bool hoverMomRoomPhone;
+        private bool hoverMomRoomBrochures;
+
+        private AudioSource momRoomAudioSource;
+        private Action momRoomDialogueDone;
+
+        private void EnterMomRoom()
+        {
+            activeCharacter = Character.Mom;
+            momRoomProgramOverlayOpen = false;
+            momRoomCalculatorOpen = false;
+            momRoomBrochuresDone = false;
+            momRoomPhoneDone = false;
+            momRoomCalculatorDone = false;
+            momRoomActivitiesRemarkStarted = false;
+            momRoomShowSheet = false;
+            momRoomCalculatorDialogueStarted = false;
+            momRoomDesignDormUnknown = false;
+            momRoomEconomyTotal = 0;
+            momRoomDesignTotal = 0;
+            hoverMomRoomCalculator = false;
+            hoverMomRoomPhone = false;
+            hoverMomRoomBrochures = false;
+            momRoomDialogueQueue.Clear();
+            momRoomDialogueDone = null;
+
+            selectedProgram = -1;
+            attachedProgramCount = 0;
+            programsDialogueShown = false;
+            showArgumentChoices = false;
+            for (int i = 0; i < programAttached.Length; i++)
+                programAttached[i] = false;
+            for (int i = 0; i < momRoomEconomyEntered.Length; i++)
+                momRoomEconomyEntered[i] = false;
+            for (int i = 0; i < momRoomDesignEntered.Length; i++)
+                momRoomDesignEntered[i] = false;
+            momRoomEconomyTape.Clear();
+            momRoomDesignTape.Clear();
+
+            SetNotice(string.Empty);
+            SayLines(null, ("", "Тем временем мама сидит над расчётами."));
+        }
+
+        private void DrawMomRoom()
+        {
+            DrawMomRoomScene();
+            DrawMomRoomQuest();
+
+            if (momRoomProgramOverlayOpen)
+            {
+                Fill(Stage, new Color(0.025f, 0.018f, 0.012f, 0.68f));
+                DrawMomRoomQuest();
+                DrawMomAnalysisOverlay();
+                DrawCardButton(MomRoomProgramCloseRect, "Закрыть", false, MomRoomProgramCloseRect.Contains(pointerPosition));
+            }
+            else if (momRoomCalculatorOpen)
+            {
+                DrawCalculatorOverlay();
+                DrawMomRoomQuest();
+            }
+            else if (momRoomShowSheet)
+            {
+                DrawSheet(ProgramSheetRect, SheetAngle);
+                if (showArgumentChoices)
+                    DrawArgumentChoiceButtons();
+            }
+
+            DrawNotice();
+            DrawDialogue();
+        }
+
+        private void DrawMomRoomScene()
+        {
+            // Мама и все три предмета уже нарисованы на фоне комнаты.
+            // Повторно накладываем только тонкий контур наведённого предмета.
+            DrawTexture(Stage, momRoom, "Комната мамы", new Color(0.28f, 0.23f, 0.18f));
+
+            bool canUseObjects = !momRoomProgramOverlayOpen && !momRoomCalculatorOpen && !showArgumentChoices && !dialogueVisible;
+            if (canUseObjects && hoverMomRoomPhone)
+                DrawMomRoomObjectContour(MomRoomPhoneContour);
+            if (canUseObjects && hoverMomRoomCalculator)
+                DrawMomRoomObjectContour(MomRoomCalculatorContour);
+            if (canUseObjects && hoverMomRoomBrochures)
+                DrawMomRoomObjectContour(MomRoomBrochuresContour);
+        }
+
+        private void DrawMomRoomObjectContour(Vector2[] sourceContour)
+        {
+            if (sourceContour == null || sourceContour.Length < 3)
+                return;
+
+            float pulse = GetPulseAlpha(2.1f);
+            Color glow = outlineColor;
+            glow.a *= 0.24f * pulse;
+            Color edge = outlineColor;
+            edge.a *= 0.95f * pulse;
+
+            for (int i = 0; i < sourceContour.Length; i++)
+            {
+                Vector2 a = MomRoomSourceToStage(sourceContour[i]);
+                Vector2 b = MomRoomSourceToStage(sourceContour[(i + 1) % sourceContour.Length]);
+                DrawMomRoomContourSegment(a, b, 8f, glow);
+                DrawMomRoomContourSegment(a, b, 3f, edge);
+            }
+        }
+
+        private void DrawMomRoomContourSegment(Vector2 a, Vector2 b, float thickness, Color color)
+        {
+            Vector2 difference = b - a;
+            float length = difference.magnitude;
+            if (length <= 0.01f)
+                return;
+
+            Vector2 center = (a + b) * 0.5f;
+            float angle = Mathf.Atan2(difference.y, difference.x) * Mathf.Rad2Deg;
+            Matrix4x4 oldMatrix = GUI.matrix;
+            GUI.matrix = oldMatrix
+                * Matrix4x4.TRS(new Vector3(center.x, center.y, 0f), Quaternion.Euler(0f, 0f, angle), Vector3.one)
+                * Matrix4x4.TRS(new Vector3(-center.x, -center.y, 0f), Quaternion.identity, Vector3.one);
+            Fill(new Rect(center.x - length * 0.5f, center.y - thickness * 0.5f, length, thickness), color);
+            GUI.matrix = oldMatrix;
+        }
+
+        private Vector2 MomRoomSourceToStage(Vector2 sourcePoint)
+        {
+            return new Vector2(sourcePoint.x / MomRoomSourceWidth * Width, sourcePoint.y / MomRoomSourceHeight * Height);
+        }
+
+        private void DrawMomRoomQuest()
+        {
+            string brochuresLine = momRoomBrochuresDone
+                ? "✓ Брошюры изучены"
+                : "○ Брошюры " + attachedProgramCount + "/3";
+            string phoneLine = momRoomPhoneDone ? "✓ Звонок сделан" : "○ Позвонить в общежитие";
+            string calculatorLine = momRoomCalculatorDone ? "✓ Расходы посчитаны" : "○ Посчитать расходы";
+            DrawQuest("Расчёты мамы", new string[] { brochuresLine, phoneLine, calculatorLine });
+        }
+
+        private void UpdateMomRoom(Vector2 pointer, bool click)
+        {
+            if (momRoomProgramOverlayOpen)
+            {
+                if (click && MomRoomProgramCloseRect.Contains(pointer))
+                {
+                    momRoomProgramOverlayOpen = false;
+                    selectedProgram = -1;
+                    SetNotice("Мама возвращается к расчётам.");
+                    return;
+                }
+
+                int previousAttachedCount = attachedProgramCount;
+                UpdateMom(pointer, click);
+                if (attachedProgramCount > previousAttachedCount)
+                    PlayMomRoomSound("Paper");
+                return;
+            }
+
+            if (momRoomCalculatorOpen)
+            {
+                UpdateMomRoomCalculator(pointer, click);
+                return;
+            }
+
+            if (showArgumentChoices)
+            {
+                UpdateMom(pointer, click);
+                return;
+            }
+
+            if (!click || dialogueVisible)
+                return;
+
+            if (HitMomRoomContour(MomRoomBrochuresContour, pointer))
+            {
+                if (momRoomBrochuresDone)
+                {
+                    SetNotice("Все три программы уже изучены.");
+                    return;
+                }
+
+                momRoomProgramOverlayOpen = true;
+                selectedProgram = -1;
+                PlayMomRoomSound("Paper");
+                SetNotice("Сравни три программы и прикрепи сведения к листу.");
+                return;
+            }
+
+            if (HitMomRoomContour(MomRoomPhoneContour, pointer))
+            {
+                if (momRoomPhoneDone)
+                {
+                    SetNotice("Мама уже звонила в общежитие.");
+                    return;
+                }
+
+                PlayMomRoomSound("Phone");
+                StartMomRoomPhoneCall();
+                return;
+            }
+
+            if (HitMomRoomContour(MomRoomCalculatorContour, pointer))
+            {
+                if (momRoomCalculatorDone)
+                {
+                    SetNotice("Расходы уже посчитаны.");
+                    return;
+                }
+
+                momRoomCalculatorOpen = true;
+                PlayMomRoomSound("Paper");
+                SetNotice("Заполни обе колонки расходов.");
+            }
+        }
+
+        private bool HitMomRoomContour(Vector2[] sourceContour, Vector2 pointer)
+        {
+            if (sourceContour == null || sourceContour.Length < 3)
+                return false;
+
+            // Сначала проверяем попадание рядом с самой линией контура,
+            // затем используем правило нечётного числа пересечений.
+            bool inside = false;
+            const float edgeTolerance = 3.5f;
+            for (int i = 0, j = sourceContour.Length - 1; i < sourceContour.Length; j = i++)
+            {
+                Vector2 a = MomRoomSourceToStage(sourceContour[j]);
+                Vector2 b = MomRoomSourceToStage(sourceContour[i]);
+                if (DistanceToSegment(pointer, a, b) <= edgeTolerance)
+                    return true;
+
+                bool crosses = (a.y > pointer.y) != (b.y > pointer.y);
+                if (crosses)
+                {
+                    float intersectionX = (b.x - a.x) * (pointer.y - a.y) / (b.y - a.y) + a.x;
+                    if (pointer.x < intersectionX)
+                        inside = !inside;
+                }
+            }
+            return inside;
+        }
+
+        private float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float lengthSquared = ab.sqrMagnitude;
+            if (lengthSquared <= 0.0001f)
+                return Vector2.Distance(point, a);
+            float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / lengthSquared);
+            Vector2 closest = a + ab * t;
+            return Vector2.Distance(point, closest);
+        }
+
+        private void RefreshMomRoomHover(Vector2 pointer)
+        {
+            bool roomActive = phase == Phase.MomRoom && !momRoomProgramOverlayOpen && !momRoomCalculatorOpen && !showArgumentChoices && !dialogueVisible;
+            hoverMomRoomCalculator = roomActive && HitMomRoomContour(MomRoomCalculatorContour, pointer);
+            hoverMomRoomPhone = roomActive && HitMomRoomContour(MomRoomPhoneContour, pointer);
+            hoverMomRoomBrochures = roomActive && HitMomRoomContour(MomRoomBrochuresContour, pointer);
+        }
+
+        private void StartMomRoomPhoneCall()
+        {
+            SayLines(() =>
+            {
+                momRoomPhoneDone = true;
+                CheckMomRoomActivities();
+                SetNotice("Звонок завершён.");
+            },
+                ("Мама", "Алло, это общежитие? Я по поводу экономики."),
+                ("Голос в трубке", "Заявление принесите, комнаты есть. Порядок заселения на сайте."),
+                ("", "Мама набирает другой номер. Долгие гудки."),
+                ("Голос в трубке", "Приёмная работает до пяти. Позвоните завтра."),
+                ("Мама", "Опять не дозвонилась."));
+        }
+
+        private void OnMomRoomProgramsCompleted()
+        {
+            momRoomBrochuresDone = true;
+            momRoomProgramOverlayOpen = false;
+            selectedProgram = -1;
+            SetNotice("Три программы изучены.");
+            CheckMomRoomActivities();
+        }
+
+        private void CheckMomRoomActivities()
+        {
+            if (momRoomActivitiesRemarkStarted || !momRoomBrochuresDone || !momRoomPhoneDone || !momRoomCalculatorDone)
+                return;
+
+            momRoomActivitiesRemarkStarted = true;
+            momRoomShowSheet = true;
+            PlayMomRoomSound("Paper");
+            SayLines(() =>
+            {
+                showArgumentChoices = true;
+                SetNotice("Выбери, с какого аргумента мама начнёт разговор.");
+            }, ("", "Мама обводит экономику красным."));
+        }
+
+        private void OnMomRoomArgumentChosen()
+        {
+            showArgumentChoices = false;
+            momRoomShowSheet = true;
+            PlayMomRoomSound("Paper");
+            SayLines(() => TransitionTo(Phase.Argument), ("", "Мама берёт свой лист и идёт к Наде."));
+        }
+
+        private void MomRoomDevSkip()
+        {
+            ChosenArgument = 0;
+            attachedProgramCount = 3;
+            for (int i = 0; i < programAttached.Length; i++)
+                programAttached[i] = true;
+            momRoomBrochuresDone = true;
+            momRoomPhoneDone = true;
+            momRoomCalculatorDone = true;
+            momRoomProgramOverlayOpen = false;
+            momRoomCalculatorOpen = false;
+            momRoomShowSheet = true;
+            showArgumentChoices = false;
+            momRoomDialogueQueue.Clear();
+            momRoomDialogueDone = null;
+            TransitionTo(Phase.Argument);
+        }
+
+        private void SayLines(Action done, params (string speaker, string text)[] lines)
+        {
+            momRoomDialogueQueue.Clear();
+            if (lines != null)
+            {
+                for (int i = 0; i < lines.Length; i++)
+                    momRoomDialogueQueue.Enqueue(lines[i]);
+            }
+
+            momRoomDialogueDone = done;
+            AdvanceMomRoomDialogue();
+        }
+
+        private void AdvanceMomRoomDialogue()
+        {
+            if (momRoomDialogueQueue.Count > 0)
+            {
+                (string speaker, string text) line = momRoomDialogueQueue.Dequeue();
+                StartDialogue(line.speaker, line.text, DialogueNext.Custom);
+                return;
+            }
+
+            Action done = momRoomDialogueDone;
+            momRoomDialogueDone = null;
+            if (done != null)
+                done();
+        }
+
+        private void DrawCalculatorOverlay()
+        {
+            Fill(Stage, new Color(0.025f, 0.018f, 0.012f, 0.73f));
+            Fill(MomRoomCalculatorPanelRect, Panel);
+            Border(MomRoomCalculatorPanelRect, Honey, 3f);
+            Text(new Rect(105f, 88f, 800f, 52f), "Расходы за первый месяц", titleStyle, Cream);
+            DrawCardButton(MomRoomCalculatorCloseRect, "Закрыть", false, MomRoomCalculatorCloseRect.Contains(pointerPosition));
+
+            Text(new Rect(115f, 155f, 370f, 36f), "Экономика", bodyStyle, Cream);
+            Text(new Rect(520f, 155f, 370f, 36f), "Графический дизайн", bodyStyle, Cream);
+
+            for (int i = 0; i < MomRoomEconomyTagNames.Length; i++)
+                DrawMomRoomPriceTag(0, i);
+            for (int i = 0; i < MomRoomDesignTagNames.Length; i++)
+                DrawMomRoomPriceTag(1, i);
+
+            Fill(MomRoomCalculatorDisplayRect, new Color(0.88f, 0.91f, 0.82f));
+            Border(MomRoomCalculatorDisplayRect, new Color(0.34f, 0.40f, 0.31f), 2f);
+            string economyDisplay = momRoomEconomyTotal.ToString() + (AllMomRoomEconomyTagsEntered() ? " ₽" : " ₽ ...");
+            string designDisplay = momRoomDesignTotal.ToString() + (momRoomDesignDormUnknown ? " + ?" : string.Empty);
+            if (AllMomRoomDesignTagsEntered())
+                designDisplay = "3300 + ?";
+            Text(new Rect(MomRoomCalculatorDisplayRect.x + 14f, MomRoomCalculatorDisplayRect.y + 8f, MomRoomCalculatorDisplayRect.width - 28f, 27f), "Экономика: " + economyDisplay, smallStyle, new Color(0.15f, 0.24f, 0.17f));
+            Text(new Rect(MomRoomCalculatorDisplayRect.x + 14f, MomRoomCalculatorDisplayRect.y + 39f, MomRoomCalculatorDisplayRect.width - 28f, 27f), "Дизайн: " + designDisplay, smallStyle, new Color(0.15f, 0.24f, 0.17f));
+
+            Fill(MomRoomCalculatorTapeRect, new Color(0.96f, 0.93f, 0.82f));
+            Border(MomRoomCalculatorTapeRect, new Color(0.48f, 0.42f, 0.31f), 2f);
+            Text(new Rect(MomRoomCalculatorTapeRect.x + 14f, MomRoomCalculatorTapeRect.y + 8f, MomRoomCalculatorTapeRect.width - 28f, 30f), "ЛЕНТА РАСЧЁТОВ", sheetHeaderStyle, new Color(0.18f, 0.25f, 0.19f));
+            Text(new Rect(MomRoomCalculatorTapeRect.x + 14f, MomRoomCalculatorTapeRect.y + 44f, MomRoomCalculatorTapeRect.width - 28f, 390f), BuildMomRoomTapeText(), smallStyle, new Color(0.18f, 0.22f, 0.17f));
+
+            Rect calculatorDisplayArtRect = new Rect(1320f, 205f, 165f, 445f);
+            DrawTexture(calculatorDisplayArtRect, calculatorArt, "Калькулятор", new Color(0.30f, 0.33f, 0.30f));
+        }
+
+        private void DrawMomRoomPriceTag(int column, int index)
+        {
+            bool isEconomy = column == 0;
+            bool entered = isEconomy ? momRoomEconomyEntered[index] : momRoomDesignEntered[index];
+            Rect rect = GetMomRoomPriceTagRect(column, index);
+            bool hovered = rect.Contains(pointerPosition) && !entered && !momRoomCalculatorDialogueStarted;
+            Fill(rect, entered ? new Color(0.20f, 0.30f, 0.21f, 0.94f) : Panel);
+            Border(rect, hovered ? Honey : (entered ? ClearGreen : new Color(Honey.r, Honey.g, Honey.b, 0.48f)), hovered ? 3f : 1.5f);
+
+            string name = isEconomy ? MomRoomEconomyTagNames[index] : MomRoomDesignTagNames[index];
+            string amount;
+            Color amountColor = entered ? ClearGreen : Cream;
+            if (!isEconomy && index == 0)
+            {
+                amount = "?";
+                amountColor = new Color(0.75f, 0.17f, 0.14f);
+            }
+            else
+            {
+                int value = isEconomy ? MomRoomEconomyTagAmounts[index] : MomRoomDesignTagAmounts[index];
+                amount = value.ToString() + " ₽";
+            }
+
+            Text(new Rect(rect.x + 12f, rect.y + 5f, rect.width - 110f, rect.height - 10f), name, smallStyle, entered ? ClearGreen : Cream);
+            Text(new Rect(rect.xMax - 105f, rect.y + 5f, 92f, rect.height - 10f), entered ? "добавлено" : amount, centeredSmallStyle, amountColor);
+        }
+
+        private Rect GetMomRoomPriceTagRect(int column, int index)
+        {
+            if (column == 0)
+                return new Rect(110f, 205f + index * 103f, 370f, 76f);
+            return new Rect(515f, 205f + index * 67f, 375f, 58f);
+        }
+
+        private string BuildMomRoomTapeText()
+        {
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("Экономика:");
+            for (int i = 0; i < momRoomEconomyTape.Count; i++)
+                builder.Append("  ").AppendLine(momRoomEconomyTape[i]);
+            if (AllMomRoomEconomyTagsEntered())
+                builder.AppendLine("Итого: 315 ₽");
+
+            builder.AppendLine();
+            builder.AppendLine("Графический дизайн:");
+            for (int i = 0; i < momRoomDesignTape.Count; i++)
+                builder.Append("  ").AppendLine(momRoomDesignTape[i]);
+            if (AllMomRoomDesignTagsEntered())
+                builder.AppendLine("Итого: 3300 ₽ + ?");
+            return builder.ToString();
+        }
+
+        private void UpdateMomRoomCalculator(Vector2 pointer, bool click)
+        {
+            if (!click)
+                return;
+
+            if (MomRoomCalculatorCloseRect.Contains(pointer))
+            {
+                momRoomCalculatorOpen = false;
+                SetNotice("Мама возвращается к расчётам.");
+                return;
+            }
+
+            if (momRoomCalculatorDialogueStarted)
+                return;
+
+            for (int i = 0; i < MomRoomEconomyTagNames.Length; i++)
+            {
+                if (!momRoomEconomyEntered[i] && GetMomRoomPriceTagRect(0, i).Contains(pointer))
+                {
+                    momRoomEconomyEntered[i] = true;
+                    momRoomEconomyTotal += MomRoomEconomyTagAmounts[i];
+                    momRoomEconomyTape.Add(MomRoomEconomyTagNames[i] + " — " + MomRoomEconomyTagAmounts[i] + " ₽");
+                    PlayMomRoomSound("Paper");
+                    TryCompleteMomRoomCalculator();
+                    return;
+                }
+            }
+
+            for (int i = 0; i < MomRoomDesignTagNames.Length; i++)
+            {
+                if (!momRoomDesignEntered[i] && GetMomRoomPriceTagRect(1, i).Contains(pointer))
+                {
+                    momRoomDesignEntered[i] = true;
+                    if (i == 0)
+                    {
+                        momRoomDesignDormUnknown = true;
+                        momRoomDesignTape.Add("Общежитие — ?");
+                    }
+                    else
+                    {
+                        momRoomDesignTotal += MomRoomDesignTagAmounts[i];
+                        momRoomDesignTape.Add(MomRoomDesignTagNames[i] + " — " + MomRoomDesignTagAmounts[i] + " ₽");
+                    }
+                    PlayMomRoomSound("Paper");
+                    TryCompleteMomRoomCalculator();
+                    return;
+                }
+            }
+        }
+
+        private void TryCompleteMomRoomCalculator()
+        {
+            if (momRoomCalculatorDialogueStarted || !AllMomRoomEconomyTagsEntered() || !AllMomRoomDesignTagsEntered())
+                return;
+
+            momRoomCalculatorDialogueStarted = true;
+            SayLines(() =>
+            {
+                momRoomCalculatorOpen = false;
+                momRoomCalculatorDone = true;
+                SetNotice("Расходы посчитаны.");
+                CheckMomRoomActivities();
+            },
+                ("Мама", "Триста пятнадцать против трёх тысяч трёхсот."),
+                ("Мама", "И это без общежития."));
+        }
+
+        private bool AllMomRoomEconomyTagsEntered()
+        {
+            for (int i = 0; i < momRoomEconomyEntered.Length; i++)
+            {
+                if (!momRoomEconomyEntered[i])
+                    return false;
+            }
+            return true;
+        }
+
+        private bool AllMomRoomDesignTagsEntered()
+        {
+            for (int i = 0; i < momRoomDesignEntered.Length; i++)
+            {
+                if (!momRoomDesignEntered[i])
+                    return false;
+            }
+            return momRoomDesignDormUnknown;
+        }
+
+        private void PlayMomRoomSound(string clipName)
+        {
+            if (momRoomAudioSource == null)
+            {
+                momRoomAudioSource = GetComponent<AudioSource>();
+                if (momRoomAudioSource == null)
+                    momRoomAudioSource = gameObject.AddComponent<AudioSource>();
+                momRoomAudioSource.playOnAwake = false;
+            }
+
+            AudioClip clip = Resources.Load<AudioClip>("Foley/" + clipName);
+            if (clip != null)
+                momRoomAudioSource.PlayOneShot(clip);
+        }
+
+
     }
 }
