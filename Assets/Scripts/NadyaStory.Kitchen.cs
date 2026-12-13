@@ -48,7 +48,7 @@ namespace VseNaSvoihMestah
         private readonly HashSet<Item> collected = new HashSet<Item>();
         private readonly Dictionary<Item, IngredientState> ingredientStates = new Dictionary<Item, IngredientState>();
         private bool kitchenIntroComplete;
-        private enum StoolPlace { Sink, Buffet, Table, Window }
+        private enum StoolPlace { Sink, Buffet, Table, Window, Stove }
         private static readonly Rect WindowArea = new Rect(0, 100, 177, 456);
         private static readonly Rect HangingPan = new Rect(1130, 330, 77, 124);
         private bool AtWindow => stoolPlace == StoolPlace.Window;
@@ -60,6 +60,48 @@ namespace VseNaSvoihMestah
         private bool standingOnStool;
         private bool pullingStool;
         private Vector2 stoolGrab;
+        private bool carryingStool;
+        private bool settlingStool;
+        private float stoolTarget;
+        private float childTravel;
+        private bool liftingStool;
+
+        private void StepWithStool(float destination)
+        {
+            float previous = playerX;
+            playerX = Mathf.MoveTowards(previous, destination, 460 * Time.unscaledDeltaTime);
+            float delta = playerX - previous;
+            if (Mathf.Abs(delta) > .001f)
+            {
+                facingLeft = delta < 0;
+                Footstep(delta, 0);
+            }
+        }
+
+        private void CarryStool(Vector2 pointer)
+        {
+            if (!settlingStool)
+            {
+                stoolTarget = Mathf.Clamp(pointer.x, 102, StoveFeet.x);
+                if (MouseReleased() || !MouseHeld())
+                {
+                    settlingStool = true;
+                    stoolTarget = FeetAt(PlaceFor(stoolTarget)).x;
+                }
+            }
+            if (liftingStool)
+            {
+                StepWithStool(StoolFeet.x);
+                if (playerX != StoolFeet.x) return;
+                liftingStool = false;
+                facingLeft = stoolTarget < playerX;
+            }
+            StepWithStool(stoolTarget);
+            if (!settlingStool || playerX != stoolTarget) return;
+            moving = pullingStool = carryingStool = settlingStool = false;
+            MoveStool(stoolTarget);
+            PlaySound(drawerSound);
+        }
         private bool tableSet;
         private bool drawerCleared;
         private bool fridgeCleared;
@@ -72,19 +114,39 @@ namespace VseNaSvoihMestah
         private Vector2 lastPointer;
         private bool mixFinished;
         private KitchenPhase kitchenPhase;
-        private Vector2 StoolFeet => AtWindow ? new Vector2(102, 785) : stoolPlace == StoolPlace.Buffet ? buffetStool : AtTable ? movedStool : parkedStool;
+        private static readonly Vector2 StoveFeet = new Vector2(978, 785);
+        private bool AtStove => stoolPlace == StoolPlace.Stove;
+        private string StoveHint => standingOnStool ? "Слезь с табурета и подвинь его к плите." :
+            AtStove ? "Залезь на табурет у плиты." : "Перетащи табурет к плите.";
+        private float clothMovedAt = -1, jarMovedAt = -1;
+        private Vector2 StoolFeet => FeetAt(stoolPlace);
+        private Vector2 FeetAt(StoolPlace place)
+        {
+            switch (place)
+            {
+                case StoolPlace.Window: return new Vector2(102, 785);
+                case StoolPlace.Buffet: return buffetStool;
+                case StoolPlace.Table: return movedStool;
+                case StoolPlace.Stove: return StoveFeet;
+                default: return parkedStool;
+            }
+        }
+
+        private StoolPlace PlaceFor(float x)
+        {
+            if (x < 213) return StoolPlace.Window;
+            if (x < (buffetStool.x + parkedStool.x) / 2) return StoolPlace.Buffet;
+            if (x > (movedStool.x + StoveFeet.x) / 2) return StoolPlace.Stove;
+            return x > (movedStool.x + parkedStool.x) / 2 ? StoolPlace.Table : StoolPlace.Sink;
+        }
+
         private static readonly Rect PotInDrawer = new Rect(582, 205, 410, 350);
 
         private void MoveStool(float x)
         {
-            if (x < 213) stoolPlace = StoolPlace.Window;
-            else if (x < (buffetStool.x + parkedStool.x) / 2)
-                stoolPlace = StoolPlace.Buffet;
-            else if (x > (movedStool.x + parkedStool.x) / 2)
-                stoolPlace = StoolPlace.Table;
-            else
-                stoolPlace = StoolPlace.Sink;
-            ShowNotice(stoolPlace == StoolPlace.Sink ? "Проход свободен" :
+            stoolPlace = PlaceFor(x);
+            playerX = StoolFeet.x;
+            ShowNotice(AtStove ? StoveHint : stoolPlace == StoolPlace.Sink ? "Проход свободен" :
                 AtWindow ? "Табурет у окна. Залезь и выгляни во двор." : AtTable ? "Табурет у стола. Нажми, чтобы залезть." : "Табурет у буфета. Нажми, чтобы залезть.");
         }
 
@@ -136,6 +198,17 @@ namespace VseNaSvoihMestah
 
             if (!pullingStool)
                 return false;
+
+            if (carryingStool || (!standingOnStool && !quietMotion && Vector2.Distance(pointer, stoolGrab) > 24))
+            {
+                if (!carryingStool)
+                {
+                    carryingStool = liftingStool = true;
+                    notice = null;
+                }
+                CarryStool(pointer);
+                return true;
+            }
 
             if (!MouseReleased() && MouseHeld())
                 return true;
@@ -193,6 +266,7 @@ namespace VseNaSvoihMestah
                     }
                     break;
                 case Spot.Drawer:
+                    if (standingOnStool) { ShowNotice("Сначала слезь с табурета."); return; }
                     if (AtTable)
                     {
                         ShowNotice("Табурет мешает открыть нижний ящик. Слезь и отодвинь его влево.");
@@ -248,16 +322,16 @@ namespace VseNaSvoihMestah
         private void InteractStove(Spot spot)
         {
             if (!IsStoveHotspotActive(spot)) return;
+            if (!standingOnStool || !AtStove)
+            {
+                ShowNotice(StoveHint);
+                return;
+            }
             switch (kitchenPhase)
             {
                 case KitchenPhase.ClearStove:
-                    if (!standingOnStool || !AtTable)
-                    {
-                        ShowNotice("Встань на табурет у рабочего стола, чтобы достать кастрюлю.");
-                        return;
-                    }
                     kitchenPhase = KitchenPhase.StorePot;
-                    ShowNotice("Слезь и отодвинь табурет. Убери кастрюлю в нижний ящик.");
+                    ShowNotice("Слезь с табурета. Убери кастрюлю в нижний ящик.");
                     break;
                 case KitchenPhase.LightStove:
                     view = View.Frying;
@@ -297,16 +371,16 @@ namespace VseNaSvoihMestah
             if (cover != null && SpriteContains(CabinetCoverArea(spot), cover, pointer))
             {
                 if (spot == Spot.Drawer)
-                    drawerCleared = true;
+                    { drawerCleared = true; clothMovedAt = Time.unscaledTime; }
                 else
-                    fridgeCleared = true;
+                    { fridgeCleared = true; jarMovedAt = Time.unscaledTime; }
                 ShowNotice("Отодвинуто");
                 return;
             }
 
             foreach (Item item in Contents[spot])
             {
-                if (!IsCabinetItemVisible(item) || !SpriteContains(CabinetItemArea(item), ItemTexture(item), pointer))
+                if (!IsCabinetItemVisible(item) || !SpriteContains(CabinetItemArea(item), CabinetSprite(item), pointer))
                     continue;
 
                 collected.Add(item);
@@ -334,7 +408,7 @@ namespace VseNaSvoihMestah
 
         private static Rect CabinetCoverArea(Spot spot)
         {
-            return spot == Spot.Drawer ? new Rect(656, 372, 362, 215) : new Rect(684, 373, 147, 120);
+            return spot == Spot.Drawer ? new Rect(656, 372, 362, 215) : new Rect(690, 181, 108, 108);
         }
 
         private bool IsCabinetItemVisible(Item item)
@@ -388,11 +462,13 @@ namespace VseNaSvoihMestah
                 case Item.Potato2: return new Rect(505, 445, 178, 126);
                 case Item.Potato3: return new Rect(732, 392, 156, 117);
                 case Item.Onion: return new Rect(1025, 350, 144, 158);
-                case Item.Egg: return new Rect(690, 395, 127, 88);
+                case Item.Egg: return new Rect(642, 181, 172, 108);
                 case Item.Flour: return new Rect(480, 445, 174, 216);
                 default: return new Rect(918, 505, 142, 156);
             }
         }
+
+        private Texture2D CabinetSprite(Item item) => item == Item.Egg ? Art("EggTray") : ItemTexture(item);
 
         private Texture2D ItemTexture(Item item)
         {
@@ -510,7 +586,7 @@ namespace VseNaSvoihMestah
                 {
                     view = View.Side;
                     kitchenPhase = KitchenPhase.ClearStove;
-                    ShowNotice("Сними кастрюлю с плиты, пока стоишь на табурете.");
+                    ShowNotice("Слезь и подвинь табурет к плите.");
                 }
                 return;
             }

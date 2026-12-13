@@ -258,10 +258,10 @@ MonoBehaviour:
     height: 0.34
   momPortraitUv:
     serializedVersion: 2
-    x: 0.34
-    y: 0.63
-    width: 0.3
-    height: 0.34
+    x: 0.235
+    y: 0.655
+    width: 0.448
+    height: 0.345
   brushJar:
     serializedVersion: 2
     x: 300

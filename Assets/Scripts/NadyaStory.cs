@@ -135,7 +135,7 @@ namespace VseNaSvoihMestah
         private void BeginBirthday()
         {
             view = View.Prologue;
-            Say(() => view = View.Side,
+            Say(() => ChangeMemory(() => view = View.Side),
                 new DialogueLine("Лена", "Надюш, давай сфотографируемся все вместе, пока бабушка не задула свечи!"),
                 new DialogueLine("Мама", "Надя, сходишь за фотоаппаратом? Он где-то в твоей комнате. И фотобумагу захвати."),
                 new DialogueLine("Надя", "Хорошо, сейчас схожу. Только дождитесь меня!"));
@@ -300,7 +300,7 @@ namespace VseNaSvoihMestah
                 if (panMove >= 1)
                 {
                     kitchenPhase = KitchenPhase.LightStove;
-                    ShowNotice("Бабушка: Сковорода на месте. Теперь поверни ручку плиты.");
+                    ShowNotice("Бабушка: Сковорода на месте. Встань на табурет у плиты.");
                 }
                 return;
             }
@@ -369,7 +369,8 @@ namespace VseNaSvoihMestah
         private void Interact(Hotspot spot)
         {
             Rect target = HotspotArea(spot);
-            bool atCabinet = standingOnStool && AtTable && (spot.Id == Spot.Cupboard || spot.Id == Spot.Stove);
+            bool atCabinet = standingOnStool && ((AtTable && spot.Id == Spot.Cupboard)
+                || (AtStove && (spot.Id == Spot.Stove || spot.Id == Spot.StoveControl)));
             if (!atCabinet && Mathf.Abs(playerX - target.center.x) > interactionDistance + target.width / 2)
             {
                 ShowNotice("Подойди ближе");
@@ -426,18 +427,18 @@ namespace VseNaSvoihMestah
             transitioning = true;
             StoryMusic.SetScene(sceneName != BedroomScene);
             yield return FadeTo(1);
-            SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
         }
 
-        private IEnumerator FadeTo(float target)
+        private IEnumerator FadeTo(float target, float seconds = -1)
         {
             float from = fade;
             float elapsed = 0;
-            float duration = quietMotion ? 0.1f : Mathf.Max(0.01f, fadeDuration);
+            float duration = quietMotion ? 0.1f : Mathf.Max(0.01f, seconds < 0 ? fadeDuration : seconds);
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                fade = Mathf.Lerp(from, target, Mathf.Clamp01(elapsed / duration));
+                fade = Mathf.SmoothStep(from, target, elapsed / duration);
                 yield return null;
             }
             fade = target;

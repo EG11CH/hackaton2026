@@ -1236,7 +1236,7 @@ namespace VseNaSvoihMestah
 
         private Rect GetDialogueButtonRect()
         {
-            return new Rect(dialoguePanelRect.xMax - 310f, dialoguePanelRect.yMax - 92f, 230f, 52f);
+            return new Rect(dialoguePanelRect.xMax - 310f, dialoguePanelRect.yMax - 116f, 230f, 52f);
         }
 
         private void SetNotice(string message)
@@ -1432,11 +1432,12 @@ namespace VseNaSvoihMestah
         {
             float startValue = fade;
             float elapsed = 0f;
-            while (elapsed < FadeDuration)
+            float duration = PlayerPrefs.GetInt("Nadya.ReducedMotion", 0) == 1 ? .1f : FadeDuration;
+            while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / FadeDuration);
-                fade = Mathf.Lerp(startValue, target, t);
+                float t = Mathf.Clamp01(elapsed / duration);
+                fade = Mathf.SmoothStep(startValue, target, t);
                 yield return null;
             }
             fade = target;
@@ -1450,7 +1451,7 @@ namespace VseNaSvoihMestah
 
             if (!string.IsNullOrEmpty(returnSceneName))
             {
-                SceneManager.LoadScene(returnSceneName);
+                yield return SceneManager.LoadSceneAsync(returnSceneName);
             }
             else
             {
@@ -2400,12 +2401,7 @@ namespace VseNaSvoihMestah
         private void DrawPortrait(Character character)
         {
             bool active = activeCharacter == character;
-            float baseY = active ? 565f : 589f;
-            if (character == Character.Nadya && nadyaWithdrawn && (phase == Phase.Argument || phase == Phase.MomSees))
-                baseY = 613f;
-            float bob = active ? Mathf.Sin(bobTime * 2.2f) * 3f : 0f;
-            float x = character == Character.Nadya ? 30f : 1280f;
-            Rect portraitRect = new Rect(x, baseY + bob, 290f, 335f);
+            Rect portraitRect = GetPortraitRect(character);
             Texture2D texture = character == Character.Nadya ? nadyaArt : momArt;
             Rect uv = GetPortraitUv(character);
             bool gateTarget = gateActive && gateType == GateType.Portrait && portraitGateTarget == character;
@@ -2433,7 +2429,8 @@ namespace VseNaSvoihMestah
             }
             GUI.color = old;
 
-            Rect tag = new Rect(x + 54f, 850f, 182f, 32f);
+            if (dialogueVisible) return;
+            Rect tag = new Rect(portraitRect.x + 54f, 850f, 182f, 32f);
             Fill(tag, new Color(0.10f, 0.075f, 0.055f, 0.85f));
             Text(tag, character == Character.Nadya ? "Надя" : "Мама", centeredSmallStyle, Cream);
         }
@@ -2446,6 +2443,8 @@ namespace VseNaSvoihMestah
                 baseY = 613f;
             float bob = active ? Mathf.Sin(bobTime * 2.2f) * 3f : 0f;
             float x = character == Character.Nadya ? 30f : 1280f;
+            if (dialogueVisible)
+                baseY = dialoguePanelRect.y - 317f + (active ? 0 : 20);
             return new Rect(x, baseY + bob, 290f, 335f);
         }
 
@@ -2474,23 +2473,24 @@ namespace VseNaSvoihMestah
             if (!string.IsNullOrEmpty(currentDialogue.Speaker))
             {
                 Text(new Rect(panel.x + 95f, panel.y + 38f, 520f, 34f), currentDialogue.Speaker, speakerStyle, speakerColor);
-                Text(new Rect(panel.x + 95f, panel.y + 76f, panel.width - 430f, 120f), currentDialogue.Text, bodyStyle, dialogueColor);
+                Text(new Rect(panel.x + 95f, panel.y + 76f, panel.width - 430f, panel.height - 112f), currentDialogue.Text, bodyStyle, dialogueColor);
             }
             else
             {
-                Text(new Rect(panel.x + 95f, panel.y + 76f, panel.width - 430f, 120f), currentDialogue.Text, remarkStyle, remarkColor);
+                Text(new Rect(panel.x + 95f, panel.y + 76f, panel.width - 430f, panel.height - 112f), currentDialogue.Text, remarkStyle, remarkColor);
             }
 
             Rect buttonRect = GetDialogueButtonRect();
             bool hover = buttonRect.Contains(pointerPosition);
             StoryPaper.Button(buttonRect, dialogueFrame, "Далее", buttonStyle, hover);
 
-            Rect hintRect = new Rect(panel.xMax - 310f, panel.yMax - 38f, 230f, 22f);
+            Rect hintRect = new Rect(panel.xMax - 310f, panel.yMax - 61f, 230f, 31f);
             Text(hintRect, "Пробел / Enter", dialogueHintStyle, hintColor);
         }
 
         private void DrawNotice()
         {
+            if (dialogueVisible) return;
             string visibleNotice = gateActive && !string.IsNullOrEmpty(gateHint) ? gateHint : notice;
             if (string.IsNullOrEmpty(visibleNotice) || (noticeTimer <= 0f && !gateActive))
                 return;
@@ -2505,7 +2505,7 @@ namespace VseNaSvoihMestah
             }
 
             Color textColor = hasFrame ? new Color(0.25f, 0.16f, 0.10f) : Cream;
-            Text(new Rect(NoticeRect.x + 18f, NoticeRect.y + 8f, NoticeRect.width - 36f, NoticeRect.height - 16f), visibleNotice, smallStyle, textColor);
+            StoryPaper.Label(Inset(NoticeRect, 14), visibleNotice, smallStyle, textColor, TextAnchor.MiddleCenter);
         }
 
         private Rect GetFolderInsertRect(int work)
@@ -2863,10 +2863,7 @@ namespace VseNaSvoihMestah
 
         private void Text(Rect rect, string value, GUIStyle style, Color color)
         {
-            Color old = GUI.color;
-            GUI.color = color;
-            GUI.Label(rect, value, style);
-            GUI.color = old;
+            StoryPaper.Label(rect, value, style, color);
         }
 
         private static Rect Inset(Rect rect, float amount)

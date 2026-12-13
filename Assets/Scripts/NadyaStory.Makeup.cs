@@ -631,8 +631,8 @@ namespace VseNaSvoihMestah
             DrawDeskReference(ReferenceMiddle, ReferenceMiddleAngle, (referenceLook + 1) % ReferenceLooks.Length, stackHovered);
             DrawDeskReference(ReferenceThumbnail, ReferenceFrontAngle, referenceLook, topHovered);
 
-            DrawNotebookSlip(new Rect(1159, 66, 340, 193));
-            Text(new Rect(1176, 79, 310, 39), ReferenceNames[referenceLook], title, DeskInk);
+            DrawNotebookSlip(new Rect(1150, 49, 358, 224));
+            Text(new Rect(1200, 76, 269, 39), ReferenceNames[referenceLook], title, DeskInk);
             for (int i = 0; i < 3; i++)
             {
                 int tool = (int)Cosmetic.Blush + i;
@@ -876,7 +876,7 @@ namespace VseNaSvoihMestah
 
         private void DrawMakeupStatus()
         {
-            var paper = new Rect(94, 714, 638, 124);
+            var paper = new Rect(86, 698, 656, 166);
             DrawNotebookSlip(paper);
             string hint = holdingTool ? CosmeticNames[activeCosmetic] + " · нажми " + ZoneHints[activeCosmetic]
                 : "Возьми средство со стола";
@@ -889,14 +889,14 @@ namespace VseNaSvoihMestah
                 hint = CosmeticNames[lastAppliedCosmetic] + " · нанесено";
             else if (count == Options.Length && !holdingTool)
                 hint = "Все средства нанесены";
-            Text(new Rect(114, 728, 600, 36), hint, body, DeskInk);
+            Text(new Rect(134, 729, 566, 36), hint, body, DeskInk);
 
             string similarity = LookFeedback();
-            Text(new Rect(114, 772, 235, 27), $"Нанесено {count}/7", small, DeskInk);
+            Text(new Rect(134, 769, 190, 27), $"Нанесено {count}/7", small, DeskInk);
             Text(new Rect(335, 772, 376, 35), similarity, small, DeskInk);
             for (int i = 0; i < Options.Length; i++)
             {
-                var mark = new Rect(115 + 39 * i, 800, 22, 22);
+                var mark = new Rect(136 + 39 * i, 801, 22, 22);
                 Border(mark, DeskPaperShade, 1);
                 if (appliedLook[i] >= 0)
                     Text(mark, "✓", button, DeskAccent);
@@ -1371,6 +1371,33 @@ namespace VseNaSvoihMestah
             DrawDeskButton(ExitPhoto, "К чемодану", pointer);
         }
 
+        // The three frames share the same 724px portrait and slightly tilted eye line.
+        private void DrawPhotoMakeup(Rect photo, int[] look)
+        {
+            void Dab(Cosmetic kind, float x, float y, float w, float h)
+            {
+                int i = (int)kind;
+                if (look == null || i >= look.Length || look[i] < 0) return;
+                Rect area = MapZone(photo, new Rect((x-w/2)/724, (y-h/2)/724, w/724, h/724));
+                Matrix4x4 old = TurnDrawingAt(area.center, -10);
+                DrawPigment(area, Options[i][look[i]].Tint);
+                GUI.matrix = old;
+            }
+            Dab(Cosmetic.Blush, 332, 255, 87, 47);
+            Dab(Cosmetic.Blush, 443, 234, 63, 39);
+            Dab(Cosmetic.Shadow, 322, 202, 71, 22);
+            Dab(Cosmetic.Shadow, 435, 182, 63, 21);
+            Dab(Cosmetic.Lipstick, 400, 293, 84, 23);
+            if (look != null && look.Length > (int)Cosmetic.Lashes)
+            {
+                float weight = 5 + Mathf.Max(0, look[(int)Cosmetic.Lashes]) * 2;
+                Dab(Cosmetic.Liner, 322, 211, 64, 7);
+                Dab(Cosmetic.Liner, 435, 191, 55, 7);
+                Dab(Cosmetic.Lashes, 297, 218, 28, weight);
+                Dab(Cosmetic.Lashes, 458, 188, 24, weight);
+            }
+        }
+
         private void DrawInstantPrint(Rect print, float development, int[] look = null)
         {
             Fill(new Rect(print.x + 5, print.y + 7, print.width, print.height), new Color(0.12f, 0.08f, 0.07f, 0.30f));
@@ -1379,15 +1406,22 @@ namespace VseNaSvoihMestah
             Fill(photo, new Color(0.54f, 0.66f, 0.60f));
             var clothes = look != null ? progress.Outfit : outfit;
             bool dressed = clothes != null && clothes.Ready;
-            float portraitHeight = photo.height * (dressed ? .81f : 1);
-            float portraitWidth = portraitHeight * NadyaPortraitSize.x / NadyaPortraitSize.y;
-            float center = dressed ? photo.x + photo.width * .303f : photo.center.x;
-            var portrait = new Rect(center - portraitWidth / 2, photo.center.y - portraitHeight / 2, portraitWidth, portraitHeight);
             if (dressed)
-                DrawEnsemble(MapZone(photo, new Rect(.61f, .07f, .38f, .86f)), clothes);
-            DrawNadyaPortrait(portrait);
-            DrawCosmeticLayers(portrait, look ?? appliedLook);
-            DrawSmile(portrait, 1);
+            {
+                GUI.DrawTextureWithTexCoords(photo, Art("DatePortraits"),
+                    new Rect((clothes.Top + .004f) / 3, .004f, .992f / 3, .992f));
+                DrawGarment(MapZone(photo, new Rect(.247f + .23f * clothes.Place,
+                    clothes.Place == 1 ? .69f : .63f, .097f, .097f)), clothes.Pin);
+                DrawPhotoMakeup(photo, look ?? appliedLook);
+            }
+            else
+            {
+                float width = photo.height * NadyaPortraitSize.x / NadyaPortraitSize.y;
+                Rect portrait = new Rect(photo.center.x - width / 2, photo.y, width, photo.height);
+                DrawNadyaPortrait(portrait);
+                DrawCosmeticLayers(portrait, look ?? appliedLook);
+                DrawSmile(portrait, 1);
+            }
             if (development < 1)
                 Fill(photo, new Color(0.22f, 0.16f, 0.20f, 1 - development));
             if (development >= 1)

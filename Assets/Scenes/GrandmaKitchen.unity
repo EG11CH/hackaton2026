@@ -407,10 +407,10 @@ MonoBehaviour:
     Area: {serializedVersion: 2, x: 458, y: 669, width: 560, height: 26}
   potatoShader: {fileID: 4800000, guid: a919b1fc5fa258cca118f57ca432d7bb, type: 3}
   batter: {fileID: 2800000, guid: 56ba22364c0050748d878ac57c521049, type: 3}
-  comfortableSpeed: 800
-  tiringSpeed: 1650
-  restSeconds: 1.1
-  distancePerVegetable: 520
+  comfortableSpeed: 1350
+  tiringSpeed: 3000
+  restSeconds: 0.45
+  distancePerVegetable: 300
   grandmaWriting: {fileID: 2800000, guid: 8a4dc7d2ea8f49d2858125b1a4843990, type: 3}
   walkSpeed: 320
   interactionDistance: 145

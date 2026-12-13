@@ -71,6 +71,7 @@ namespace VseNaSvoihMestah
             }
             else
             {
+                childTravel = Mathf.Repeat(childTravel + Mathf.Abs(distance), StepLength * 2);
                 footDistance += Mathf.Abs(distance);
                 if (footDistance < StepLength) return;
                 footDistance %= StepLength;
@@ -88,6 +89,21 @@ namespace VseNaSvoihMestah
             if (fabric > 0) sounds.PlayOneShot(rug[index], gain * Mathf.Sqrt(fabric));
             if (fabric < 1 && boards[index] != null)
                 sounds.PlayOneShot(boards[index], gain * Mathf.Sqrt(1 - fabric));
+        }
+
+        private void ChangeMemory(System.Action change)
+        {
+            if (!Application.isPlaying || quietMotion) change();
+            else StartCoroutine(Dissolve(change));
+        }
+
+        private IEnumerator Dissolve(System.Action change)
+        {
+            transitioning = true;
+            yield return FadeTo(1, .24f);
+            change();
+            yield return FadeTo(0, .34f);
+            transitioning = false;
         }
 
         private void VisitMemory(Spot id)
@@ -123,8 +139,10 @@ namespace VseNaSvoihMestah
         private void DrawMemoryZoom()
         {
             Matrix4x4 old = GUI.matrix;
-            float scale = 1 + 1.94f * memoryZoom;
-            Vector2 origin = (Stage.center - memoryFocus * 2.94f) * memoryZoom;
+            float scale = 1 + .82f * memoryZoom;
+            Vector2 origin = (Stage.center - memoryFocus * 1.82f) * memoryZoom;
+            origin.x = Mathf.Clamp(origin.x, Width * (1 - scale), 0);
+            origin.y = Mathf.Clamp(origin.y, Height * (1 - scale), 0);
             GUI.matrix = old * Matrix4x4.TRS(origin,Quaternion.identity,new Vector3(scale,scale,1));
             DrawSideView();
             // Soft focus from offset samples of the room, anchored at the selected object.
@@ -141,7 +159,7 @@ namespace VseNaSvoihMestah
                 GUI.color = saved;
             }
             GUI.matrix = old;
-            Fill(Stage,new Color(0.08f,0.052f,0.034f,Mathf.SmoothStep(0,1,(memoryZoom-0.60f)/0.40f)));
+            Fill(Stage,new Color(0.08f,0.052f,0.034f,Mathf.SmoothStep(0,1,(memoryZoom-.32f)/.68f)));
         }
 
         private Texture2D windowGlow;

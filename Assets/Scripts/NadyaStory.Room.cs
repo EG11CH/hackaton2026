@@ -68,6 +68,9 @@ namespace VseNaSvoihMestah
         private Vector2 photoGrab;
         private float photoOffset;
         private bool keySelected;
+        private float keyStarted = -2;
+        private float KeyTime => quietMotion ? 1 : Mathf.Clamp01((Time.unscaledTime - keyStarted) / .86f);
+        [SerializeField] private Texture2D boardDrawing;
         private float snapshotStarted;
         private float caseOpenedAt = -10;
         private Rect RisingCamera
@@ -75,7 +78,7 @@ namespace VseNaSvoihMestah
             get
             {
                 float t = quietMotion ? 1 : Mathf.SmoothStep(0, 1, (Time.unscaledTime - caseOpenedAt) / .78f);
-                Rect start = new Rect(697, 530, 206, 132);
+                Rect start = new Rect(Pocket.x, 244, Pocket.width, Pocket.height);
                 return new Rect(Vector2.Lerp(start.position, Pocket.position, t), Vector2.Lerp(start.size, Pocket.size, t));
             }
         }
@@ -86,10 +89,23 @@ namespace VseNaSvoihMestah
 
         private void DrawKeepsakes(bool active, Vector2 pointer)
         {
+            if (boardDrawing != null)
+            {
+                Rect frame = new Rect(771, 139, 116, 71);
+                Fill(frame, Ink);
+                Fill(new Rect(774,142,110,65), Cream);
+                GUI.DrawTexture(new Rect(779,147,100,55), boardDrawing, ScaleMode.ScaleToFit);
+            }
             foreach (Hotspot spot in hotspots)
             {
                 if (spot.Id == Spot.Letter) continue;
                 Texture2D art = SideHotspotTexture(spot.Id);
+                // The bedroom already has a painted drawer front and lace runner.
+                if (spot.Id == Spot.Dresser)
+                {
+                    if (active && spot.Area.Contains(pointer)) OutlineRectangle(spot.Area);
+                    continue;
+                }
                 bool enabled = spot.Id != Spot.Doll || progress.GrandmaHint;
                 DrawSceneSprite(spot.Area, art, enabled && active && SpriteContains(spot.Area, art, pointer));
             }
@@ -117,6 +133,13 @@ namespace VseNaSvoihMestah
         }
 
         private void CloseMemory()
+        {
+            if (view == View.Snapshot || view == View.Letter || view == View.Palette)
+                ChangeMemory(ReturnFromMemory);
+            else ReturnFromMemory();
+        }
+
+        private void ReturnFromMemory()
         {
             notice = null;
             movingPhotos = false;
@@ -171,8 +194,8 @@ namespace VseNaSvoihMestah
                     break;
                 case View.Palette:
                     if (!Remember.Contains(p)) return;
-                    if (progress.LenaHint) StartSnapshot();
-                    else EnterMakeup();
+                    if (progress.LenaHint) ChangeMemory(StartSnapshot);
+                    else ChangeMemory(EnterMakeup);
                     break;
                 case View.Snapshot:
                     if (SpriteContains(TicketOnTable, ticketArt, p))
@@ -194,7 +217,7 @@ namespace VseNaSvoihMestah
                     break;
                 case View.Doll:
                     if (OpenFraction < 1) return;
-                    if (progress.DollStep < DollCount && SpriteContains(DollArea, dollArt, p))
+                    if (progress.DollStep < DollCount && SpriteContains(DollArea, DollFace(progress.DollStep), p))
                     {
                         progress.DollStep++;
                         openedAt = Time.unscaledTime;
@@ -216,7 +239,7 @@ namespace VseNaSvoihMestah
         {
             if (progress.CaseOpen)
             {
-                if (!progress.Camera && SpriteContains(RisingCamera, cameraArt, p))
+                if (!progress.Camera && p.y < PocketEdge && SpriteContains(RisingCamera, cameraArt, p))
                 {
                     progress.Camera = true;
                     ShowNotice("Взяла Polaroid");
@@ -249,12 +272,14 @@ namespace VseNaSvoihMestah
 
         private void ClickDrawer(Vector2 p)
         {
+            if (KeyTime < 1) return;
             if (!progress.DrawerOpen)
             {
                 if (progress.Key && SpriteContains(DrawerKey, keyArt, p)) keySelected = true;
                 else if (DrawerLock.Contains(p) && keySelected)
                 {
                     progress.DrawerOpen = true;
+                    keyStarted = Time.unscaledTime;
                     keySelected = false;
                     PlaySound(drawerSound);
                 }
@@ -314,7 +339,7 @@ namespace VseNaSvoihMestah
                         Fill(Stage, new Color(0.13f, 0.08f, 0.04f, 0.48f));
                         float progressTime = Mathf.SmoothStep(0, 1, (Time.unscaledTime - pocketStarted) / 0.72f);
                         Rect camera = Pocket;
-                        camera.y -= (1 - progressTime) * 195;
+                        camera.y = Mathf.Lerp(Pocket.y, 244, quietMotion ? 1 : progressTime);
                         DrawPocket(camera);
                     }
                     DrawSceneSprite(TicketOnTable, ticketArt, !HasDialogue && SpriteContains(TicketOnTable, ticketArt, p));
@@ -331,22 +356,23 @@ namespace VseNaSvoihMestah
             if (!HasDialogue) DrawButton(CabinetBack, view == View.Ticket ? "К зеркалу" : "В комнату");
         }
 
+        private float PocketEdge
+        {
+            get
+            {
+                Rect frame = FittedSprite(OpenCase, caseOpenArt);
+                return frame.y + frame.height * .33f;
+            }
+        }
+
         private void DrawPocket(Rect camera)
         {
             DrawSceneSprite(OpenCase, caseOpenArt);
             if (view == View.Case && progress.Camera) return;
-            DrawSceneSprite(camera, cameraArt, view == View.Case && SpriteContains(camera, cameraArt, Pointer()));
-            if (view == View.Case)
-            {
-                // The front lip conceals the bottom of the camera as it lifts out of the case.
-                Rect frame = FittedSprite(OpenCase, caseOpenArt);
-                Rect lip = new Rect(.14f, .061f, .71f, .155f);
-                GUI.DrawTextureWithTexCoords(new Rect(frame.x + lip.x * frame.width, frame.y + (1 - lip.yMax) * frame.height,
-                    frame.width * lip.width, frame.height * lip.height), caseOpenArt, lip);
-            }
-            // The camera is tucked behind the gathered edge of the inner pocket.
+            DrawSceneSprite(camera, cameraArt, view == View.Case && Pointer().y < PocketEdge && SpriteContains(camera, cameraArt, Pointer()));
+            // Both directions use the same pocket edge in the lid.
             Rect suitcase = FittedSprite(OpenCase, caseOpenArt);
-            Rect flap = new Rect(0.20f, 0.48f, 0.60f, 0.16f);
+            Rect flap = new Rect(.20f, .49f, .60f, .18f);
             Rect target = new Rect(suitcase.x + flap.x * suitcase.width, suitcase.y + (1 - flap.yMax) * suitcase.height,
                 flap.width * suitcase.width, flap.height * suitcase.height);
             GUI.DrawTextureWithTexCoords(target, caseOpenArt, flap);
@@ -381,18 +407,27 @@ namespace VseNaSvoihMestah
             return new Rect(x, 708 - height, height * 0.62f, height);
         }
 
-        private void DrawShell(Rect shell, float lift, bool top)
+        private Texture2D DollFace(int i) => Art("Doll" + i);
+
+        private void DrawShell(int i, Rect shell, float lift, bool top)
         {
-            float half = shell.height * .57f;
-            var halves = Art("OpenDoll");
+            // Split the actual doll along its painted waist, preserving the original scale.
+            Texture2D doll = DollFace(i);
+            Rect r = FittedSprite(shell, doll);
+            float seam = r.y + r.height * .57f;
             if (top)
             {
-                Rect lid = new Rect(shell.x, shell.y - lift, shell.width, half);
-                GUI.DrawTextureWithTexCoords(lid, halves, new Rect(.076f, .013f, .412f, .976f));
-                return;
+                r.y -= lift;
+                r.height *= .57f;
+                GUI.DrawTextureWithTexCoords(r, doll, new Rect(0, .43f, 1, .57f));
             }
-            Rect cup = new Rect(shell.x, shell.y + shell.height * .51f, shell.width, shell.height * .49f);
-            GUI.DrawTextureWithTexCoords(cup, halves, new Rect(.509f, .009f, .40f, .75f));
+            else
+            {
+                r.y = seam;
+                r.height *= .43f;
+                Ellipse(new Rect(r.x + 2, seam - r.width * .054f, r.width - 4, r.width * .108f), Ink);
+                GUI.DrawTextureWithTexCoords(r, doll, new Rect(0, 0, 1, .43f));
+            }
         }
 
         private void DrawDoll(Vector2 p)
@@ -404,8 +439,8 @@ namespace VseNaSvoihMestah
             for (int i = 0; i < step - 1; i++)
             {
                 Rect shell = RestingShell(i);
-                DrawShell(shell, 42, true);
-                DrawShell(shell, 0, false);
+                DrawShell(i, shell, 42, true);
+                DrawShell(i, shell, 0, false);
             }
 
             Rect outer = default;
@@ -416,7 +451,7 @@ namespace VseNaSvoihMestah
                 float slide = last ? 0 : Mathf.SmoothStep(0, 1, (t - 0.48f) / 0.52f);
                 outer = new Rect(Vector2.Lerp(start.position, end.position, slide), Vector2.Lerp(start.size, end.size, slide));
                 float lift = Mathf.Lerp(Mathf.Min(180, start.y - 20), 42, slide);
-                DrawShell(outer, Mathf.SmoothStep(0, lift, t / 0.45f), true);
+                DrawShell(step - 1, outer, Mathf.SmoothStep(0, lift, t / 0.45f), true);
             }
             if (!last)
             {
@@ -426,7 +461,7 @@ namespace VseNaSvoihMestah
                     current.y -= 90 * Mathf.Sin(Mathf.PI * t);
                     current = ResizeAtCenter(current, Mathf.Lerp(0.83f, 1, t), Mathf.Lerp(0.83f, 1, t));
                 }
-                DrawSceneSprite(current, dollArt, t >= 1 && SpriteContains(current, dollArt, p));
+                DrawSceneSprite(current, DollFace(step), t >= 1 && SpriteContains(current, DollFace(step), p));
             }
             else if (!progress.Key)
             {
@@ -434,11 +469,27 @@ namespace VseNaSvoihMestah
                 key.y += (1 - Mathf.SmoothStep(0, 1, (t - 0.25f) / 0.75f)) * 144;
                 DrawSceneSprite(key, keyArt, t >= 1 && SpriteContains(key, keyArt, p));
             }
-            if (step > 0) DrawShell(outer, 0, false);
+            if (step > 0) DrawShell(step - 1, outer, 0, false);
         }
 
         private void DrawDrawer(Vector2 p)
         {
+            if (KeyTime < 1)
+            {
+                DrawSceneSprite(new Rect(158, 196, 1284, 436), dresserArt);
+                Vector2 hole = new Vector2(796, 456);
+                float approach = Mathf.SmoothStep(0, 1, KeyTime / .5f);
+                float push = Mathf.SmoothStep(0, 1, (KeyTime - .5f) / .22f);
+                Rect key = DrawerKey;
+                key.position = Vector2.Lerp(key.position, hole - new Vector2(key.width - 9, key.height / 2), approach);
+                key.x += push * 115;
+                Matrix4x4 old = TurnDrawingAt(hole, -72 * Mathf.SmoothStep(0, 1, (KeyTime - .72f) / .28f));
+                GUI.BeginGroup(new Rect(0, 0, Mathf.Lerp(Width, hole.x, approach), Height));
+                DrawSceneSprite(key, keyArt);
+                GUI.EndGroup();
+                GUI.matrix = old;
+                return;
+            }
             if (!progress.DrawerOpen)
             {
                 DrawSceneSprite(new Rect(158, 196, 1284, 436), dresserArt);

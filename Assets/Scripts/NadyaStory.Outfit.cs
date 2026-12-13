@@ -19,7 +19,7 @@ namespace VseNaSvoihMestah
         private bool closingPin;
         private static readonly Rect MirrorPane = new Rect(158, 102, 440, 704);
         private static readonly Rect Ensemble = new Rect(187, 124, 382, 652);
-        private static readonly Rect OutfitDone = new Rect(1190, 756, 282, 64);
+        private static readonly Rect OutfitDone = new Rect(1190, 738, 272, 64);
         private static readonly Rect PinStart = new Rect(764, 757, 62, 62);
         private static readonly Rect PinEnd = new Rect(1062, 757, 62, 62);
         private static readonly string[] WardrobeNames = {
@@ -78,7 +78,19 @@ namespace VseNaSvoihMestah
             progress.Outfit = outfit;
             Say(BeginPhone,
                 new DialogueLine("Надя", "Лен, а брошку можно до завтра?"),
-                new DialogueLine("Лена", "Да носи сколько хочешь. Слышишь? Это, наверное, он."));
+                new DialogueLine("Лена", OutfitReaction(outfit.Top, outfit.Bottom, outfit.Pin)));
+        }
+
+        private static string OutfitReaction(int top, int bottom, int pin)
+        {
+            if (pin == 8 && top == 0) return "Забирай! Смотри, на блузке вишенки и на брошке тоже. Целый сад!";
+            if (pin == 7 && top == 2) return "Конечно. Тельняшка, ласточка… Тебе бы сейчас на теплоход, а не в кино!";
+            if (pin == 6 && bottom == 5) return "Оставь себе. Бабушка обрадуется, когда увидит свою ромашку в таком букете.";
+            if (pin == 6) return "Конечно. Помнишь, как мы в детстве спорили, чья очередь носить бабушкину ромашку?";
+            if (top == 1) return "Бери! Только кардиган у реки застегни. Я вчера там так замёрзла!";
+            if (bottom == 4) return "Носи на здоровье! Хорошо, что ты в джинсах. Вдруг вы опять весь город пешком обойдёте?";
+            return pin == 7 ? "Бери. Я эту ласточку полгода в шкатулке держала. На тебе она мне больше нравится."
+                : "Да хоть насовсем! С такими вишенками я тебя и в полном кинозале узнаю.";
         }
 
         private static readonly string[] Replies = {
@@ -125,7 +137,9 @@ namespace VseNaSvoihMestah
                 progress.DateAnswer = i;
                 Say(TakeMakeupPhoto, new DialogueLine("Надя", Replies[i]),
                     new DialogueLine("Артём", Responses[i]),
-                    new DialogueLine("Лена", "Вот теперь ты улыбаешься! Секундочку, я тебя сфотографирую."));
+                    new DialogueLine("Лена", i == 1 ? "Ну вот, вы оба волновались! Улыбнись, я тебя такой запомнить хочу."
+                        : i == 2 ? "До моста успеешь. Дай я тебя на память щёлкну!"
+                        : "Погоди, пока ты за букетом не спряталась, я тебя сфотографирую!"));
                 return;
             }
         }
@@ -175,18 +189,8 @@ namespace VseNaSvoihMestah
             DrawWorkspaceBackground(roomBackground);
             Fill(Stage, new Color(.13f,.08f,.06f,.65f));
             Rect rim = new Rect(78, 30, 610, 840);
-            // The reflective strip follows the curved opening inside the independent frame.
-            for (int i = 0; i < 36; i++)
-            {
-                float t = (i + .5f) / 36;
-                float inset = 31 * (1 - Mathf.Sqrt(Mathf.Clamp01(1 - Mathf.Pow(Mathf.Max(0, .13f - Mathf.Min(t, 1 - t)) / .13f, 2))));
-                float h = MirrorPane.height / 36;
-                var strip = new Rect(MirrorPane.x + inset, MirrorPane.y + i * h, MirrorPane.width - 2 * inset, h);
-                var uv = new Rect(.79f - .31f * inset / MirrorPane.width, .06f + (1 - (i + 1f) / 36) * .88f,
-                    -.31f * strip.width / MirrorPane.width, .88f / 36);
-                GUI.DrawTextureWithTexCoords(strip, roomBackground, uv);
-                Fill(strip, new Color(.86f,.86f,.74f,.57f));
-            }
+            GUI.DrawTextureWithTexCoords(MirrorPane, roomBackground, new Rect(.79f, .06f, -.31f, .88f));
+            Fill(MirrorPane, new Color(.86f,.86f,.74f,.57f));
             Ellipse(new Rect(263,738,230,39), new Color(.18f,.12f,.09f,.32f));
             GUI.DrawTexture(rim, Art("MirrorRim"));
             DrawQuestPaper(new Rect(703, 79, 799, 746));
@@ -203,7 +207,7 @@ namespace VseNaSvoihMestah
                 : outfit.Place < 0 ? "Лена: Куда приколем? Нажми на плюс."
                 : !outfit.Fastened ? "Лена: Потяни золотую бусинку вправо до замочка."
                 : "Надя: Вот так мне нравится!";
-            Text(new Rect(717, 87, 771, 59), hint, outfitHand, DeskInk);
+            Text(new Rect(746, 100, 713, 48), hint, outfitHand, DeskInk);
             for (int i = 0; i < 9; i++)
             {
                 Rect slot = WardrobeSlot(i);
@@ -211,7 +215,7 @@ namespace VseNaSvoihMestah
                 Fill(slot, chosen ? new Color(.78f,.81f,.68f) : Cream);
                 if (chosen || slot.Contains(p)) Border(slot, chosen ? DeskAccent : DeskPaperShade, 3);
                 DrawGarment(new Rect(slot.x + 12, slot.y + 7, slot.width - 24, 126), i);
-                Text(new Rect(slot.x, slot.y + 130, slot.width, 40), WardrobeNames[i], button, DeskInk);
+                Text(new Rect(slot.x + 7, slot.y + 130, slot.width - 14, 38), WardrobeNames[i], button, DeskInk);
             }
             if (outfit.Top >= 0 && outfit.Bottom >= 0 && outfit.Pin >= 0)
             {
@@ -245,7 +249,7 @@ namespace VseNaSvoihMestah
                 Ellipse(new Rect(pinX - 12, 773, 14, 11), Cream);
             }
             else
-                Text(new Rect(716,749,456,65), outfit.Ready ? "Брошка застёгнута" : "Нажми на вещь для примерки", button, DeskInk);
+                Text(new Rect(726,738,456,64), outfit.Ready ? "Брошка застёгнута" : "Нажми на вещь для примерки", button, DeskInk);
             DrawDeskButton(OutfitDone, "Я готова", p, outfit.Ready);
         }
     }

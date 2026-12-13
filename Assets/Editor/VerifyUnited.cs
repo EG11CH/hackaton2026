@@ -44,7 +44,7 @@ public static class VerifyUnited
         Call(story, "LoadWalkFrames");
         var frames = (Texture2D[])Get(story, "walkFrames");
         Check(frames != null && frames.Length == 4 && Array.TrueForAll(frames,
-            frame => frame != null && frame.width * 9 == frame.height * 16), "walk canvases imported");
+            frame => frame != null && frame.width == 384 && frame.height == 680), "walk canvases imported");
         for (int i = 0; i <= 4; i++)
         {
             Call(story, "Footstep", i < 2 ? 1f : -1f, i / 10.0);
@@ -201,6 +201,12 @@ public static class VerifyUnited
         Click(story, Area("OutfitDone").center);
         Dialogue(story, 2);
         Check(Get(story, "makeupStep").ToString() == "Phone", "call follows wardrobe");
+        var reactions = new System.Collections.Generic.HashSet<string>();
+        for (int top=0;top<3;top++)
+            for (int bottom=3;bottom<6;bottom++)
+                for (int pin=6;pin<9;pin++)
+                    reactions.Add((string)Call(null,"OutfitReaction",top,bottom,pin));
+        Check(reactions.Count == 8 && !reactions.Contains(null), "eight wardrobe reactions across 27 combinations");
         Click(story, RectCall("ReplyArea", 1).center);
         Check(((string)Call(null, "DateCaption")).Contains("боялись"), "phone choice in album");
         Dialogue(story, 3);
@@ -243,11 +249,38 @@ public static class VerifyUnited
         CameraPuzzle(story);
         story=Open("GrandmaKitchen");
         Check(((Array)Get(story,"fixtures")).Length>10,"kitchen fixtures");
+        foreach (var name in new[]{"ChildWalk","CarryStool"})
+        {
+            var poses=Resources.Load<Texture2D>("Story/"+name);
+            Check(poses!=null && poses.width==1296 && poses.height==1360,name+" aligned six-pose sheet");
+        }
+        foreach(var pair in new[]{(100f,"Window"),(350f,"Buffet"),(605f,"Sink"),(820f,"Table"),(1020f,"Stove")})
+            Check(Call(story,"PlaceFor",pair.Item1).ToString()==pair.Item2,"stool destination "+pair.Item2);
+        var fridge = Kind("Spot","Fridge");
+        var egg = Kind("Item","Egg");
+        Set(story,"openCabinet",fridge);
+        Check(!(bool)Call(story,"IsCabinetItemVisible",egg),"egg behind jam");
+        Call(story,"HandleCabinetClick",((Rect)Call(null,"CabinetCoverArea",fridge)).center);
+        Check((bool)Call(story,"IsCabinetItemVisible",egg),"moving jar reveals tray");
+        Call(story,"HandleCabinetClick",((Rect)Call(null,"CabinetItemArea",egg)).center);
+        Check(!(bool)Call(story,"IsCabinetItemVisible",egg) && (bool)Get(story,"fridgeCleared")
+            && Resources.Load<Texture2D>("Story/EggTrayFive")!=null,"one egg taken from tray");
+        Set(story,"openCabinet",null);
+        Call(story,"Grate",new Vector2(510,330),true,.016f);
+        Call(story,"Grate",new Vector2(510,670),true,.016f);
+        Call(story,"Grate",new Vector2(510,330),true,.016f);
+        Check((int)Get(story,"gratedCount")>=1,"quick strokes grate instead of stalling");
         Set(story,"kitchenPhase",Kind("KitchenPhase","ClearStove"));
         Call(story,"InteractStove",Kind("Spot","Stove"));
         Check(Get(story,"kitchenPhase").ToString()=="ClearStove","cannot reach pot from floor");
         Set(story,"standingOnStool",true);
         Set(story,"stoolPlace",Kind("StoolPlace","Table"));
+        Call(story,"InteractStove",Kind("Spot","Stove"));
+        Check(Get(story,"kitchenPhase").ToString()=="ClearStove","table cannot reach pot");
+        Set(story,"standingOnStool",false);
+        Call(story,"MoveStool",1040f);
+        Check(Get(story,"stoolPlace").ToString()=="Stove","snap to stove");
+        Set(story,"standingOnStool",true);
         Call(story,"InteractStove",Kind("Spot","Stove"));
         Check(Get(story,"kitchenPhase").ToString()=="StorePot","pot reachable from stool");
         Set(story,"standingOnStool",false);
@@ -255,6 +288,10 @@ public static class VerifyUnited
         Set(story,"kitchenPhase",Kind("KitchenPhase","LightStove"));
         Call(story,"InteractStove",Kind("Spot","Stove"));
         Check(Get(story,"view").ToString()=="Side","pan not a switch");
+        Call(story,"InteractStove",Kind("Spot","StoveControl"));
+        Check(Get(story,"view").ToString()=="Side","knob out of reach from floor");
+        Call(story,"MoveStool",1030f);
+        Set(story,"standingOnStool",true);
         Call(story,"InteractStove",Kind("Spot","StoveControl"));
         Check(Get(story,"view").ToString()=="Frying","knob");
         Check(Get(story,"potatoShader") is Shader,"peeling shader");
@@ -354,7 +391,7 @@ public static class VerifyUnited
         foreach(string name in new[]{"desk","momRoom","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
            Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
         VerifyBrush(mom);
-        foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "OpenDoll"})
+        foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "NadyaIdle", "EggTray", "DatePortraits"})
             Check(Resources.Load<Texture2D>("Story/" + key) != null, "story texture " + key);
         mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"MomRoom")});
         foreach (string activity in new[] {"Phone","Calculator","Brochures"})
@@ -447,7 +484,8 @@ public static class VerifyUnited
         Call(s,"OpenMemory",Kind("Spot","Doll"));
         for(int i=0;i<6;i++){
             Set(s,"openedAt",Time.unscaledTime-2f);
-            Call(s,"ClickMemory",Hit(s,"DollArea","dollArt"));
+            Check(Resources.Load<Texture2D>("Story/Doll"+i)!=null,"nesting doll "+i);
+            Call(s,"ClickMemory",((Rect)StoryType.GetProperty("DollArea",Flags).GetValue(s)).center);
         }
         Set(s,"openedAt",Time.unscaledTime-2f);
         Call(s,"ClickMemory",Hit(s,"KeyOnDesk","keyArt"));
@@ -457,6 +495,10 @@ public static class VerifyUnited
         Call(s,"ClickMemory",Hit(s,"DrawerKey","keyArt"));
         Call(s,"ClickMemory",Area("DrawerLock").center);
         Check(Flag("DrawerOpen"),"unlock drawer");
+        Set(s,"quietMotion",false);
+        Call(s,"ClickMemory",Hit(s,"PhotoPile","photosArt"));
+        Check(!(bool)Get(s,"movingPhotos"),"cannot grab photos during key turn");
+        Set(s,"keyStarted",Time.unscaledTime-1);
         var pt=Hit(s,"PhotoPile","photosArt");
         Call(s,"ClickMemory",pt);
         Call(s,"MovePhotos",pt+Vector2.right*200,true);

@@ -254,7 +254,6 @@ namespace VseNaSvoihMestah
                 var rect = new Rect(FryBowlArea.center - Vector2.one * size / 2, Vector2.one * size);
                 GUI.DrawTextureWithTexCoords(rect, batter, new Rect(0, 0, 1, 1));
             }
-            Text(new Rect(1215, 65, 310, 52), "В миске " + portions + " из " + FullBowl, button, Ink);
             if (tool != Tool.Spoon && tool != Tool.Loaded)
                 DrawSceneSprite(FrySpoonArea, spoonArt, canChoose && SpriteContains(FrySpoonArea, spoonArt, p));
             if (tool != Tool.Turner && !demo)

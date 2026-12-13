@@ -84,6 +84,7 @@ MonoBehaviour:
   photosArt: {fileID: 2800000, guid: 29f4e683d47156fda68e526b1b869248, type: 3}
   filmArt: {fileID: 2800000, guid: 4e3277bd460654cbae2a8391b6ba75e8, type: 3}
   ticketArt: {fileID: 2800000, guid: bf18ba3c4d2153cd8e6bfdeaaff930e4, type: 3}
+  boardDrawing: {fileID: 2800000, guid: 196c944ce7058ae4a9ae1572b9e11766, type: 3}
   dresserArt: {fileID: 2800000, guid: 56c602d529394890a6262446e7b8c818, type: 3}
   sisters: {fileID: 2800000, guid: bab87a90a76c533eb6d91da07b4c3e5c, type: 3}
   drawerInside: {fileID: 2800000, guid: 9b51f46fd6a64c93bbc3bdd005e912dd, type: 3}

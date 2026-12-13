@@ -31,24 +31,42 @@ namespace VseNaSvoihMestah
             }
         }
 
+        // Measure with the same font and wrapping rules as the actual label.
+        public static void Label(Rect box, string value, GUIStyle style, Color color, TextAnchor? anchor = null)
+        {
+            if (string.IsNullOrEmpty(value) || box.width <= 0 || box.height <= 0) return;
+            var content = new GUIContent(value);
+            int size = style.fontSize;
+            var alignment = style.alignment;
+            var previous = style.normal.textColor;
+            var clipping = style.clipping;
+            style.alignment = anchor ?? alignment;
+            style.normal.textColor = color;
+            style.clipping = TextClipping.Clip;
+            while (style.fontSize > 1)
+            {
+                style.CalcMinMaxWidth(content, out float word, out float line);
+                if ((style.wordWrap ? word : line) <= box.width - 1 &&
+                    style.CalcHeight(content, box.width) <= box.height - 1) break;
+                style.fontSize--;
+            }
+            style.Draw(box, content, false, false, false, false);
+            style.fontSize = size;
+            style.alignment = alignment;
+            style.normal.textColor = previous;
+            style.clipping = clipping;
+        }
+
         public static void Button(Rect r, Texture2D paper, string label, GUIStyle style, bool hover, bool enabled = true)
         {
             var old = GUI.color;
             GUI.color = enabled ? hover ? new Color(1,.87f,.67f) : Color.white : new Color(.82f,.79f,.75f);
             Panel(r, paper);
             GUI.color = old;
-            Color previous = style.normal.textColor;
-            var anchor = style.alignment;
-            int size = style.fontSize;
-            style.alignment = TextAnchor.MiddleCenter;
-            style.normal.textColor = enabled ? Ink : Disabled;
-            var content = new GUIContent(label);
-            var text = new Rect(r.x + 12, r.y + 1, r.width - 24, r.height - 2);
-            while (style.fontSize > 14 && style.CalcSize(content).x > text.width) style.fontSize--;
-            style.Draw(text, content, false, false, false, false);
-            style.fontSize = size;
-            style.alignment = anchor;
-            style.normal.textColor = previous;
+            float padX = Mathf.Min(28, r.width * .11f);
+            float padY = Mathf.Min(13, r.height * .18f);
+            var text = new Rect(r.x + padX, r.y + padY, r.width - 2*padX, r.height - 2*padY);
+            Label(text, label, style, enabled ? Ink : Disabled, TextAnchor.MiddleCenter);
         }
     }
 }
