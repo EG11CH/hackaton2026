@@ -29,13 +29,13 @@ namespace VseNaSvoihMestah
         };
         // Tight rectangles on the original 1254 px illustration, measured from the top left.
         private static readonly Rect[] Garments = {
-            new Rect(48,30,360,360), new Rect(448,30,359,360), new Rect(850,40,370,342),
-            new Rect(40,413,369,444), new Rect(510,410,228,448), new Rect(834,416,387,438),
+            new Rect(43,27,370,366), new Rect(440,26,372,368), new Rect(841,31,386,360),
+            new Rect(30,409,390,453), new Rect(509,405,227,458), new Rect(818,406,411,457),
             new Rect(60,879,310,347), new Rect(410,890,398,332), new Rect(838,892,350,326)
         };
         private static Rect WardrobeSlot(int i) => new Rect(736 + 251 * (i % 3), 157 + 186 * (i / 3), 229, 174);
         private static Rect PinSite(Rect area, int place) =>
-            MapZone(area, new Rect(.325f + .12f * place, place == 1 ? .27f : .22f, .11f, .064f));
+            MapZone(area, new Rect(.325f + .12f * place, place == 1 ? .275f : .245f, .11f, .064f));
 
         private void ClickOutfit(Vector2 p)
         {
@@ -157,6 +157,11 @@ namespace VseNaSvoihMestah
         private void DrawGarment(Rect box, int i)
         {
             if (i < 0) return;
+            if (i >= 6)
+            {
+                DrawSceneSprite(box, Art("Brooch" + (i - 6)));
+                return;
+            }
             if (outfitArt == null) outfitArt = Resources.Load<Texture2D>("DateOutfit");
             if (outfitArt == null) return;
             Rect src = Garments[i];
@@ -169,14 +174,20 @@ namespace VseNaSvoihMestah
         private void DrawEnsemble(Rect area, DateOutfit set)
         {
             if (dateLooks == null) dateLooks = Resources.Load<Texture2D>("DateLooks");
-            int row = Mathf.Max(0, set.Top);
-            int column = set.Bottom < 0 ? 1 : set.Bottom - 3;
-            float h = Mathf.Min(area.height, area.width * 512 / 300);
-            var size = new Vector2(h * 300 / 512, h);
-            var figure = new Rect(area.center - size / 2, size);
-            // The illustrated columns are centred at x = 206, 512 and 818.
-            var uv = new Rect((56 + 306 * column) / 1024f, (2 - row) / 3f, 300 / 1024f, 1f / 3);
-            if (dateLooks != null) GUI.DrawTextureWithTexCoords(figure, dateLooks, uv);
+            int top = Mathf.Max(0, set.Top);
+            int bottom = set.Bottom < 0 ? 1 : set.Bottom - 3;
+            // Each sprite has the same head, waist and floor anchors. Only change the chosen layer.
+            float Center(int i) => i == 0 ? 389 : i == 1 ? 893 : 1406;
+            float scale = Mathf.Min(area.height / 887, area.width / 360);
+            Rect figure = area;
+            float waist = area.y + 350 * scale;
+            void Layer(int index, float start, float end, float y)
+            {
+                var uv = new Rect((Center(index)-180)/1774, 1-end/887, 360f/1774, (end-start)/887);
+                GUI.DrawTextureWithTexCoords(new Rect(area.center.x-180*scale,y,360*scale,(end-start)*scale),dateLooks,uv);
+            }
+            Layer(bottom,350,887,waist);
+            Layer(top,0,352,area.y);
             if (set.Place >= 0)
             {
                 Rect pin = PinSite(figure, set.Place);

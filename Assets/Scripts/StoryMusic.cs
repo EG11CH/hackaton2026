@@ -24,14 +24,16 @@ namespace VseNaSvoihMestah
                 double start = AudioSettings.dspTime + .12;
                 current.home.PlayScheduled(start);
                 current.memory.PlayScheduled(start);
-                SetLevel(PlayerPrefs.GetInt("Nadya.Sound", 3));
+                SetLevel(Volume);
             }
             current.remembering = inMemory;
         }
 
+        public static int Volume => Mathf.Clamp(PlayerPrefs.GetInt("Nadya.Volume", PlayerPrefs.GetInt("Nadya.Sound", 3) * 25), 0, 100);
+
         public static void SetLevel(int volume)
         {
-            if (current != null) current.target = Mathf.Clamp01(volume / 4f) * .17f;
+            if (current != null) current.target = Mathf.Clamp01(volume / 100f) * .17f;
         }
 
         private AudioSource Track(string id)

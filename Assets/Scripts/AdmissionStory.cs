@@ -146,14 +146,14 @@ namespace VseNaSvoihMestah
         [SerializeField] private Font interfaceFont;
 
         [Header("Области портретов в исходных текстурах")]
-        [SerializeField] private Rect nadyaPortraitUv = new Rect(0.34f, 0.63f, 0.30f, 0.34f);
-        [SerializeField] private Rect momPortraitUv = new Rect(0.34f, 0.63f, 0.30f, 0.34f);
+        [SerializeField] private Rect nadyaPortraitUv = new Rect(0f, .3f, 1f, .7f);
+        [SerializeField] private Rect momPortraitUv = new Rect(0f, .3f, 1f, .7f);
 
         [Header("Hotspot-области на столе")]
         [SerializeField] private Rect brushJar = new Rect(300f, 215f, 190f, 300f);
         [SerializeField] private Rect palette = new Rect(1095f, 470f, 290f, 105f);
         [SerializeField] private Rect folder = new Rect(1235f, 395f, 365f, 280f);
-        [SerializeField] private Rect canvas = new Rect(430f, 120f, 740f, 555f);
+        [SerializeField] private Rect canvas = new Rect(520f, 105f, 560f, 560f);
 
         [Header("Рамка диалога")]
         [SerializeField] private Texture2D dialogueFrame;
@@ -264,9 +264,9 @@ namespace VseNaSvoihMestah
 
         private static readonly Rect[] ProgramCardRects =
         {
-            new Rect(40f, 190f, 350f, 105f),
-            new Rect(40f, 315f, 350f, 105f),
-            new Rect(40f, 440f, 350f, 105f)
+            new Rect(40f, 190f, 350f, 130f),
+            new Rect(40f, 338f, 350f, 130f),
+            new Rect(40f, 486f, 350f, 130f)
         };
 
         private readonly bool[] programAttached = new bool[3];
@@ -275,8 +275,8 @@ namespace VseNaSvoihMestah
         private bool showArgumentChoices;
         private bool programsDialogueShown;
 
-        private static readonly Rect DetailPanelRect = new Rect(410f, 190f, 380f, 515f);
-        private static readonly Rect ProgramSheetRect = new Rect(815f, 158f, 750f, 405f);
+        private static readonly Rect DetailPanelRect = new Rect(410, 190, 380, 539);
+        private static readonly Rect ProgramSheetRect = new Rect(825, 166, 722, 513);
         private static readonly Rect AttachButtonRect = new Rect(455f, 640f, 290f, 54f);
         private static readonly Rect[] ArgumentButtonRects =
         {
@@ -1432,7 +1432,7 @@ namespace VseNaSvoihMestah
         {
             float startValue = fade;
             float elapsed = 0f;
-            float duration = PlayerPrefs.GetInt("Nadya.ReducedMotion", 0) == 1 ? .1f : FadeDuration;
+            float duration = FadeDuration;
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
@@ -1585,10 +1585,10 @@ namespace VseNaSvoihMestah
             remarkStyle = CreateStyle(24, FontStyle.Italic, TextAnchor.UpperLeft, true);
             speakerStyle = CreateStyle(19, FontStyle.Bold, TextAnchor.MiddleLeft, true);
             dialogueHintStyle = CreateStyle(19, FontStyle.Normal, TextAnchor.MiddleCenter, true);
-            sheetTitleStyle = CreateStyle(25, FontStyle.Italic, TextAnchor.MiddleLeft, true);
+            sheetTitleStyle = CreateStyle(25, FontStyle.Italic, TextAnchor.MiddleCenter, true);
             sheetHeaderStyle = CreateStyle(19, FontStyle.Italic, TextAnchor.MiddleCenter, true);
             sheetRowStyle = CreateStyle(19, FontStyle.Italic, TextAnchor.MiddleLeft, true);
-            sheetCellStyle = CreateStyle(17, FontStyle.Italic, TextAnchor.UpperLeft, true);
+            sheetCellStyle = CreateStyle(18, FontStyle.Normal, TextAnchor.MiddleCenter, true);
             sheetScribbleStyle = CreateStyle(14, FontStyle.Italic, TextAnchor.MiddleLeft, true);
         }
 
@@ -1676,7 +1676,7 @@ namespace VseNaSvoihMestah
 
         private void DrawArgumentChoiceButtons()
         {
-            Text(new Rect(360f, 620f, 880f, 54f), "С какого аргумента начнёт мама?", titleStyle, Cream);
+            StoryPaper.Label(new Rect(360, 620, 880, 54), "С чего начать разговор с Надей?", titleStyle, Cream, TextAnchor.MiddleCenter);
             string[] labels = { "Жильё", "Расходы", "Практика" };
             for (int i = 0; i < ArgumentButtonRects.Length; i++)
                 DrawCardButton(ArgumentButtonRects[i], labels[i], false, ArgumentButtonRects[i].Contains(pointerPosition));
@@ -1865,7 +1865,7 @@ namespace VseNaSvoihMestah
                     DrawTextureCoords(Stage, outline, new Rect(0f, 0f, 1f, 1f), new Color(1f, 1f, 1f, alpha));
                 else if (highlight)
                     DrawFallbackHighlight(fallbackRect, alpha);
-                DrawTextureCoords(Stage, texture, new Rect(0f, 0f, 1f, 1f), Color.white);
+                // The new desk already includes both objects. Use their masks only for interaction.
             }
             else if (highlight)
             {
@@ -1909,7 +1909,8 @@ namespace VseNaSvoihMestah
             Rect imageRect = Inset(rect, 5f);
             if (texture != null)
             {
-                Rect uv = showFull ? new Rect(0f, 0f, 1f, 1f) : new Rect(0f, 0.72f, 1f, 0.28f);
+                float visible = imageRect.height / imageRect.width;
+                Rect uv = new Rect(0,showFull ? (1-visible)/2 : 1-visible,1,visible);
                 DrawTextureCoords(imageRect, texture, uv, new Color(1f, 1f, 1f, alpha));
             }
             else
@@ -2052,31 +2053,27 @@ namespace VseNaSvoihMestah
                 Rect r = ProgramCardRects[i];
                 bool hover = r.Contains(pointerPosition);
                 bool selected = selectedProgram == i;
-                Fill(r, selected ? new Color(0.26f, 0.19f, 0.13f, 0.98f) : Panel);
-                Border(r, selected || hover ? Honey : new Color(Honey.r, Honey.g, Honey.b, 0.45f), selected ? 4f : (hover ? 3f : 2f));
-                Text(new Rect(r.x + 18f, r.y + 15f, r.width - 36f, 64f), ProgramNames[i], bodyStyle, Cream);
-                string state = programAttached[i] ? "На листе" : "Открыть карточку";
-                Text(new Rect(r.x + 18f, r.y + 79f, r.width - 36f, 28f), state, smallStyle, programAttached[i] ? ClearGreen : Muted);
+                StoryPaper.Panel(r, dialogueFrame);
+                if (selected || hover) Border(Inset(r,7), selected ? new Color(.40f,.17f,.08f) : Honey,3);
+                StoryPaper.Label(new Rect(r.x+32,r.y+19,r.width-64,57),ProgramNames[i],bodyStyle,StoryPaper.Ink,TextAnchor.MiddleCenter);
+                string state = programAttached[i] ? "В таблице" : selected ? "Открыто" : "Сравнить";
+                StoryPaper.Label(new Rect(r.x+32,r.y+79,r.width-64,28),state,smallStyle,new Color(.4f,.19f,.11f),TextAnchor.MiddleCenter);
             }
         }
 
         private void DrawProgramDetail()
         {
             Rect r = DetailPanelRect;
-            Fill(r, Panel);
-            Border(r, Honey, 3f);
-            Text(new Rect(r.x + 20f, r.y + 16f, r.width - 40f, 60f), ProgramNames[selectedProgram], titleStyle, Cream);
-
+            StoryPaper.Panel(r,dialogueFrame);
+            StoryPaper.Label(new Rect(r.x+34,r.y+31,r.width-68,55),ProgramNames[selectedProgram],bodyStyle,StoryPaper.Ink,TextAnchor.MiddleCenter);
             string[] labels = { "Жильё", "Расходы", "Практика" };
             for (int row = 0; row < 3; row++)
             {
-                Rect item = new Rect(r.x + 17f, r.y + 92f + row * 116f, r.width - 34f, 105f);
-                Fill(item, new Color(0.10f, 0.075f, 0.055f, 0.65f));
-                Border(item, new Color(Honey.r, Honey.g, Honey.b, 0.45f), 1.5f);
-                Text(new Rect(item.x + 12f, item.y + 7f, item.width - 24f, 26f), labels[row], smallStyle, Honey);
-                Text(new Rect(item.x + 12f, item.y + 34f, item.width - 24f, 65f), ProgramFacts[selectedProgram, row], smallStyle, Cream);
+                Rect item = new Rect(r.x+30,r.y+93+row*112,r.width-60,104);
+                Fill(item,new Color(1,.97f,.88f,.52f));
+                StoryPaper.Label(new Rect(item.x+9,item.y+8,item.width-18,28),labels[row],smallStyle,new Color(.52f,.19f,.10f),TextAnchor.MiddleCenter);
+                StoryPaper.Label(new Rect(item.x+10,item.y+37,item.width-20,58),ProgramFacts[selectedProgram,row],smallStyle,StoryPaper.Ink,TextAnchor.MiddleCenter);
             }
-
             bool attached = programAttached[selectedProgram];
             DrawCardButton(AttachButtonRect, attached ? "Уже прикреплено" : "Прикрепить к листу", !attached, AttachButtonRect.Contains(pointerPosition));
         }
@@ -2114,13 +2111,13 @@ namespace VseNaSvoihMestah
             Color greenInk = new Color(0.10f, 0.45f, 0.22f);
             Color redPen = new Color(0.75f, 0.17f, 0.14f);
 
-            Text(new Rect(90f, 18f, 570f, 42f), "Куда поступать — считаем", sheetTitleStyle, blueInk);
-            Fill(new Rect(90f, 59f, 565f, 2.2f), redPen);
-            Fill(new Rect(94f, 62f, 550f, 1.2f), new Color(redPen.r, redPen.g, redPen.b, 0.72f));
+            Text(new Rect(95f, 18f, 570f, 42f), "Куда поступать?", sheetTitleStyle, blueInk);
+            Fill(new Rect(95f, 59f, 570f, 2.2f), redPen);
+            Fill(new Rect(105f, 62f, 550f, 1.2f), new Color(redPen.r, redPen.g, redPen.b, 0.72f));
 
             string[] headers = { "Дизайн", "Экономика", "Информатика" };
             for (int p = 0; p < 3; p++)
-                Text(new Rect(250f + p * 170f, 70f, 170f, 42f), headers[p], sheetHeaderStyle, blueInk);
+                Text(new Rect(246f + p * 166f, 70f, 162f, 42f), headers[p], sheetHeaderStyle, blueInk);
 
             string[] rows = { "Где жить?", "Сколько это будет стоить?", "Где практика?" };
             for (int row = 0; row < 3; row++)
@@ -2128,7 +2125,7 @@ namespace VseNaSvoihMestah
 
             string[,] shortFacts =
             {
-                { "общага — уточнить", "планшет, ноутбук, программы — отдельно", "проекты с партнёрами" },
+                { "жильё — уточнить", "планшет, ноутбук, программы — отдельно", "проекты с партнёрами" },
                 { "порядок заселения есть", "расходы на месяц посчитаны", "список мест есть" },
                 { "общежитие есть", "стоимость указана", "позже узнаем" }
             };
@@ -2191,7 +2188,7 @@ namespace VseNaSvoihMestah
             if (programAttached[0] || corrections)
             {
                 Text(new Rect(84f, 474f, 255f, 18f), "ноутбук + планшет = ?", sheetScribbleStyle, blueInk);
-                Text(new Rect(84f, 490f, 255f, 18f), "сапоги = программа", sheetScribbleStyle, blueInk);
+                Text(new Rect(84f, 490f, 255f, 18f), "программа — 90 ₽", sheetScribbleStyle, blueInk);
                 Text(new Rect(84f, 506f, 255f, 18f), "позвонить в общежитие", sheetScribbleStyle, blueInk);
             }
 
@@ -2206,7 +2203,7 @@ namespace VseNaSvoihMestah
 
         private Rect SheetCellLocalRect(int row, int program)
         {
-            return new Rect(250f + program * 170f, 120f + row * 120f, 170f, 110f);
+            return new Rect(246f + program * 166f, 120f + row * 120f, 162f, 110f);
         }
 
         private Vector2 SheetLocalPoint(Vector2 stagePoint, Rect area, float angleDegrees)
@@ -2410,7 +2407,7 @@ namespace VseNaSvoihMestah
             float pulse = gateTarget ? GetPulseAlpha(2.5f) : (hovered ? GetPulseAlpha(2f) : 1f);
 
             Color old = GUI.color;
-            GUI.color = active ? Color.white : new Color(0.55f, 0.55f, 0.55f, 1f);
+            GUI.color = active ? Color.white : new Color(.83f,.79f,.75f,1f);
             if (texture != null)
             {
                 Texture2D outline = highlight ? GetCachedOutline(texture) : null;
@@ -2430,7 +2427,7 @@ namespace VseNaSvoihMestah
             GUI.color = old;
 
             if (dialogueVisible) return;
-            Rect tag = new Rect(portraitRect.x + 54f, 850f, 182f, 32f);
+            Rect tag = new Rect(portraitRect.center.x - 91, 850f, 182f, 32f);
             Fill(tag, new Color(0.10f, 0.075f, 0.055f, 0.85f));
             Text(tag, character == Character.Nadya ? "Надя" : "Мама", centeredSmallStyle, Cream);
         }
@@ -2438,14 +2435,14 @@ namespace VseNaSvoihMestah
         private Rect GetPortraitRect(Character character)
         {
             bool active = activeCharacter == character;
-            float baseY = active ? 565f : 589f;
+            Rect uv = GetPortraitUv(character);
+            Texture2D texture = character == Character.Nadya ? nadyaArt : momArt;
+            float height = active ? 362 : 346;
             if (character == Character.Nadya && nadyaWithdrawn && (phase == Phase.Argument || phase == Phase.MomSees))
-                baseY = 613f;
-            float bob = active ? Mathf.Sin(bobTime * 2.2f) * 3f : 0f;
-            float x = character == Character.Nadya ? 30f : 1280f;
-            if (dialogueVisible)
-                baseY = dialoguePanelRect.y - 317f + (active ? 0 : 20);
-            return new Rect(x, baseY + bob, 290f, 335f);
+                height -= 28;
+            float width = texture == null ? 280 : height * Mathf.Abs(texture.width * uv.width / (texture.height * uv.height));
+            float floor = dialogueVisible ? dialoguePanelRect.y + 18 : Height;
+            return new Rect((character == Character.Nadya ? 175 : 1425) - width / 2, floor - height, width, height);
         }
 
         private void DrawDialogue()
@@ -2817,7 +2814,7 @@ namespace VseNaSvoihMestah
             {
                 Color old = GUI.color;
                 GUI.color = Color.white;
-                GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
+                GUI.DrawTexture(rect, texture, rect == Stage ? ScaleMode.StretchToFill : ScaleMode.ScaleToFit);
                 GUI.color = old;
             }
             else
@@ -2834,7 +2831,7 @@ namespace VseNaSvoihMestah
             {
                 Color old = GUI.color;
                 GUI.color = alphaColor;
-                GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
+                GUI.DrawTexture(rect, texture, rect == Stage ? ScaleMode.StretchToFill : ScaleMode.ScaleToFit);
                 GUI.color = old;
             }
             else
@@ -2949,11 +2946,9 @@ namespace VseNaSvoihMestah
             new Vector2(766f, 408f)
         };
 
-        private static readonly Rect MomRoomProgramCloseRect = new Rect(1410f, 90f, 110f, 48f);
-        private static readonly Rect MomRoomCalculatorCloseRect = new Rect(1410f, 90f, 110f, 48f);
-        private static readonly Rect MomRoomCalculatorPanelRect = new Rect(70f, 65f, 1460f, 770f);
-        private static readonly Rect MomRoomCalculatorDisplayRect = new Rect(930f, 155f, 350f, 76f);
-        private static readonly Rect MomRoomCalculatorTapeRect = new Rect(930f, 250f, 350f, 455f);
+        private static readonly Rect MomRoomProgramCloseRect = new Rect(1310, 80, 175, 56);
+        private static readonly Rect MomRoomCalculatorCloseRect = new Rect(1310, 80, 175, 56);
+        private static readonly Rect MomRoomCalculatorPanelRect = new Rect(70, 38, 1460, 788);
 
         private static readonly string[] MomRoomEconomyTagNames =
         {
@@ -2980,8 +2975,6 @@ namespace VseNaSvoihMestah
 
         private readonly bool[] momRoomEconomyEntered = new bool[4];
         private readonly bool[] momRoomDesignEntered = new bool[7];
-        private readonly List<string> momRoomEconomyTape = new List<string>();
-        private readonly List<string> momRoomDesignTape = new List<string>();
         private readonly Queue<(string speaker, string text)> momRoomDialogueQueue = new Queue<(string speaker, string text)>();
 
         private bool momRoomProgramOverlayOpen;
@@ -3033,8 +3026,6 @@ namespace VseNaSvoihMestah
                 momRoomEconomyEntered[i] = false;
             for (int i = 0; i < momRoomDesignEntered.Length; i++)
                 momRoomDesignEntered[i] = false;
-            momRoomEconomyTape.Clear();
-            momRoomDesignTape.Clear();
 
             SetNotice(string.Empty);
             SayLines(null, ("", "Тем временем мама сидит над расчётами."));
@@ -3043,28 +3034,27 @@ namespace VseNaSvoihMestah
         private void DrawMomRoom()
         {
             DrawMomRoomScene();
-            DrawMomRoomQuest();
+            if (!momRoomProgramOverlayOpen && !momRoomCalculatorOpen) DrawMomRoomQuest();
 
             if (momRoomProgramOverlayOpen)
             {
                 Fill(Stage, new Color(0.025f, 0.018f, 0.012f, 0.68f));
-                DrawMomRoomQuest();
+                StoryPaper.Label(new Rect(80,60,1440,80), "Сравнение программ", titleStyle, Cream, TextAnchor.MiddleCenter);
                 DrawMomAnalysisOverlay();
                 DrawCardButton(MomRoomProgramCloseRect, "Закрыть", false, MomRoomProgramCloseRect.Contains(pointerPosition));
             }
             else if (momRoomCalculatorOpen)
             {
                 DrawCalculatorOverlay();
-                DrawMomRoomQuest();
             }
             else if (momRoomShowSheet)
             {
-                DrawSheet(ProgramSheetRect, SheetAngle);
+                DrawSheet(new Rect(451, 94, 698, 496), SheetAngle);
                 if (showArgumentChoices)
                     DrawArgumentChoiceButtons();
             }
 
-            DrawNotice();
+            if (!momRoomCalculatorOpen) DrawNotice();
             DrawDialogue();
         }
 
@@ -3353,87 +3343,46 @@ namespace VseNaSvoihMestah
         private void DrawCalculatorOverlay()
         {
             Fill(Stage, new Color(0.025f, 0.018f, 0.012f, 0.73f));
-            Fill(MomRoomCalculatorPanelRect, Panel);
-            Border(MomRoomCalculatorPanelRect, Honey, 3f);
-            Text(new Rect(105f, 88f, 800f, 52f), "Расходы за первый месяц", titleStyle, Cream);
+            StoryPaper.Panel(MomRoomCalculatorPanelRect, dialogueFrame);
+            Color ink = StoryPaper.Ink;
+            void Center(Rect r, string label, GUIStyle style, Color color) =>
+                StoryPaper.Label(r, label, style, color, TextAnchor.MiddleCenter);
+            Center(new Rect(325,88,950,58), "Первый месяц учёбы", titleStyle, ink);
+            Center(new Rect(275,149,1050,38), "Выбери каждую статью расходов, чтобы добавить её к сумме", smallStyle, ink);
             DrawCardButton(MomRoomCalculatorCloseRect, "Закрыть", false, MomRoomCalculatorCloseRect.Contains(pointerPosition));
-
-            Text(new Rect(115f, 155f, 370f, 36f), "Экономика", bodyStyle, Cream);
-            Text(new Rect(520f, 155f, 370f, 36f), "Графический дизайн", bodyStyle, Cream);
-
-            for (int i = 0; i < MomRoomEconomyTagNames.Length; i++)
-                DrawMomRoomPriceTag(0, i);
-            for (int i = 0; i < MomRoomDesignTagNames.Length; i++)
-                DrawMomRoomPriceTag(1, i);
-
-            Fill(MomRoomCalculatorDisplayRect, new Color(0.88f, 0.91f, 0.82f));
-            Border(MomRoomCalculatorDisplayRect, new Color(0.34f, 0.40f, 0.31f), 2f);
-            string economyDisplay = momRoomEconomyTotal.ToString() + (AllMomRoomEconomyTagsEntered() ? " ₽" : " ₽ ...");
-            string designDisplay = momRoomDesignTotal.ToString() + (momRoomDesignDormUnknown ? " + ?" : string.Empty);
-            if (AllMomRoomDesignTagsEntered())
-                designDisplay = "3300 + ?";
-            Text(new Rect(MomRoomCalculatorDisplayRect.x + 14f, MomRoomCalculatorDisplayRect.y + 8f, MomRoomCalculatorDisplayRect.width - 28f, 27f), "Экономика: " + economyDisplay, smallStyle, new Color(0.15f, 0.24f, 0.17f));
-            Text(new Rect(MomRoomCalculatorDisplayRect.x + 14f, MomRoomCalculatorDisplayRect.y + 39f, MomRoomCalculatorDisplayRect.width - 28f, 27f), "Дизайн: " + designDisplay, smallStyle, new Color(0.15f, 0.24f, 0.17f));
-
-            Fill(MomRoomCalculatorTapeRect, new Color(0.96f, 0.93f, 0.82f));
-            Border(MomRoomCalculatorTapeRect, new Color(0.48f, 0.42f, 0.31f), 2f);
-            Text(new Rect(MomRoomCalculatorTapeRect.x + 14f, MomRoomCalculatorTapeRect.y + 8f, MomRoomCalculatorTapeRect.width - 28f, 30f), "ЛЕНТА РАСЧЁТОВ", sheetHeaderStyle, new Color(0.18f, 0.25f, 0.19f));
-            Text(new Rect(MomRoomCalculatorTapeRect.x + 14f, MomRoomCalculatorTapeRect.y + 44f, MomRoomCalculatorTapeRect.width - 28f, 390f), BuildMomRoomTapeText(), smallStyle, new Color(0.18f, 0.22f, 0.17f));
-
-            Rect calculatorDisplayArtRect = new Rect(1320f, 205f, 165f, 445f);
-            DrawTexture(calculatorDisplayArtRect, calculatorArt, "Калькулятор", new Color(0.30f, 0.33f, 0.30f));
-        }
-
-        private void DrawMomRoomPriceTag(int column, int index)
-        {
-            bool isEconomy = column == 0;
-            bool entered = isEconomy ? momRoomEconomyEntered[index] : momRoomDesignEntered[index];
-            Rect rect = GetMomRoomPriceTagRect(column, index);
-            bool hovered = rect.Contains(pointerPosition) && !entered && !momRoomCalculatorDialogueStarted;
-            Fill(rect, entered ? new Color(0.20f, 0.30f, 0.21f, 0.94f) : Panel);
-            Border(rect, hovered ? Honey : (entered ? ClearGreen : new Color(Honey.r, Honey.g, Honey.b, 0.48f)), hovered ? 3f : 1.5f);
-
-            string name = isEconomy ? MomRoomEconomyTagNames[index] : MomRoomDesignTagNames[index];
-            string amount;
-            Color amountColor = entered ? ClearGreen : Cream;
-            if (!isEconomy && index == 0)
+            Fill(new Rect(799,212,2,542), new Color(.52f,.28f,.15f,.36f));
+            for (int col = 0; col < 2; col++)
             {
-                amount = "?";
-                amountColor = new Color(0.75f, 0.17f, 0.14f);
+                bool economy = col == 0;
+                float x = 155 + col * 680;
+                string[] names = economy ? MomRoomEconomyTagNames : MomRoomDesignTagNames;
+                int[] amounts = economy ? MomRoomEconomyTagAmounts : MomRoomDesignTagAmounts;
+                bool[] entered = economy ? momRoomEconomyEntered : momRoomDesignEntered;
+                Color accent = economy ? new Color(.22f,.33f,.25f) : new Color(.51f,.21f,.13f);
+                Center(new Rect(x,202,610,47), economy ? "Экономика" : "Графический дизайн", bodyStyle, accent);
+                for (int i = 0; i < names.Length; i++)
+                {
+                    Rect r = GetMomRoomPriceTagRect(col,i);
+                    bool hover = !entered[i] && r.Contains(pointerPosition) && !dialogueVisible;
+                    Fill(r,entered[i] ? accent : hover ? new Color(1,.95f,.8f) : new Color(1,.97f,.88f,.65f));
+                    Color text = entered[i] ? Cream : ink;
+                    Center(new Rect(r.x+8,r.y,44,r.height),entered[i] ? "✓" : "+",bodyStyle,text);
+                    Center(new Rect(r.x+54,r.y,398,r.height), names[i], smallStyle,text);
+                    Center(new Rect(r.x+455,r.y,144,r.height), !economy && i==0 ? "?" : amounts[i]+" ₽",bodyStyle,text);
+                }
+                int total = economy ? momRoomEconomyTotal : momRoomDesignTotal;
+                if (economy && momRoomEconomyEntered[0])
+                {
+                    Center(new Rect(x+16,535,578,85),"В эту сумму уже входит общежитие.",smallStyle,accent);
+                }
+                Fill(new Rect(x,690,610,2), accent);
+                Center(new Rect(x,706,610,63),"Итого   "+total+" ₽"+(!economy && momRoomDesignDormUnknown ? " + жильё" : ""), titleStyle,accent);
             }
-            else
-            {
-                int value = isEconomy ? MomRoomEconomyTagAmounts[index] : MomRoomDesignTagAmounts[index];
-                amount = value.ToString() + " ₽";
-            }
-
-            Text(new Rect(rect.x + 12f, rect.y + 5f, rect.width - 110f, rect.height - 10f), name, smallStyle, entered ? ClearGreen : Cream);
-            Text(new Rect(rect.xMax - 105f, rect.y + 5f, 92f, rect.height - 10f), entered ? "добавлено" : amount, centeredSmallStyle, amountColor);
         }
 
         private Rect GetMomRoomPriceTagRect(int column, int index)
         {
-            if (column == 0)
-                return new Rect(110f, 205f + index * 103f, 370f, 76f);
-            return new Rect(515f, 205f + index * 67f, 375f, 58f);
-        }
-
-        private string BuildMomRoomTapeText()
-        {
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine("Экономика:");
-            for (int i = 0; i < momRoomEconomyTape.Count; i++)
-                builder.Append("  ").AppendLine(momRoomEconomyTape[i]);
-            if (AllMomRoomEconomyTagsEntered())
-                builder.AppendLine("Итого: 315 ₽");
-
-            builder.AppendLine();
-            builder.AppendLine("Графический дизайн:");
-            for (int i = 0; i < momRoomDesignTape.Count; i++)
-                builder.Append("  ").AppendLine(momRoomDesignTape[i]);
-            if (AllMomRoomDesignTagsEntered())
-                builder.AppendLine("Итого: 3300 ₽ + ?");
-            return builder.ToString();
+            return new Rect(155 + column * 680, 262 + index * 59, 610, 51);
         }
 
         private void UpdateMomRoomCalculator(Vector2 pointer, bool click)
@@ -3457,7 +3406,6 @@ namespace VseNaSvoihMestah
                 {
                     momRoomEconomyEntered[i] = true;
                     momRoomEconomyTotal += MomRoomEconomyTagAmounts[i];
-                    momRoomEconomyTape.Add(MomRoomEconomyTagNames[i] + " — " + MomRoomEconomyTagAmounts[i] + " ₽");
                     PlayMomRoomSound("Paper");
                     TryCompleteMomRoomCalculator();
                     return;
@@ -3472,12 +3420,10 @@ namespace VseNaSvoihMestah
                     if (i == 0)
                     {
                         momRoomDesignDormUnknown = true;
-                        momRoomDesignTape.Add("Общежитие — ?");
                     }
                     else
                     {
                         momRoomDesignTotal += MomRoomDesignTagAmounts[i];
-                        momRoomDesignTape.Add(MomRoomDesignTagNames[i] + " — " + MomRoomDesignTagAmounts[i] + " ₽");
                     }
                     PlayMomRoomSound("Paper");
                     TryCompleteMomRoomCalculator();
@@ -3535,7 +3481,7 @@ namespace VseNaSvoihMestah
 
             AudioClip clip = Resources.Load<AudioClip>("Foley/" + clipName);
             if (clip != null)
-                momRoomAudioSource.PlayOneShot(clip);
+                momRoomAudioSource.PlayOneShot(clip, StoryMusic.Volume / 100f);
         }
 
 

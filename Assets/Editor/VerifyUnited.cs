@@ -41,6 +41,9 @@ public static class VerifyUnited
             Check(Array.Exists(EditorBuildSettings.scenes, entry => entry.enabled && entry.path=="Assets/Scenes/"+scene+".unity"),"build scene "+scene);
         Call(null, "ResetMemory");
         var story = Open("NadyaRoom");
+        Rect track = Area("VolumeTrack");
+        Check((int)Call(null,"VolumeAt",track.x-24)==0 && (int)Call(null,"VolumeAt",track.xMax+24)==100 &&
+              (int)Call(null,"VolumeAt",track.x+.37f*track.width)==37, "volume slider clamps and accepts intermediate values");
         Call(story, "LoadWalkFrames");
         var frames = (Texture2D[])Get(story, "walkFrames");
         Check(frames != null && frames.Length == 4 && Array.TrueForAll(frames,
@@ -312,13 +315,13 @@ public static class VerifyUnited
             Set(story,"tool",Kind("Tool","Turner"));
             Call(story,"UsePan",RectCall("PancakeArea",0).center);
             Check((bool)Get(story,"warnedEarly"),"grandma notices early flip");
-            Call(story,"TickPan",2.4f);
+            Call(story,"TickPan",4.7f);
             for (int slot = 0; slot < batchSize; slot++)
             {
                 Call(story,"UsePan",RectCall("PancakeArea",slot).center);
                 Check(Get(story,"tool").ToString()=="Turner","turner stays in hand");
             }
-            Call(story,"TickPan",2f);
+            Call(story,"TickPan",3.8f);
             for (int slot = 0; slot < batchSize; slot++)
             {
                 Call(story,"UsePan",RectCall("PancakeArea",slot).center);
@@ -350,10 +353,10 @@ public static class VerifyUnited
                 {
                     if (i==0)
                     {
-                        Call(story,"TickPan",2.4f);
+                        Call(story,"TickPan",4.7f);
                         Call(story,"UsePan",point);
                     }
-                    Call(story,"TickPan",9f);
+                    Call(story,"TickPan",12f);
                     Call(story,"TickPan",1f);
                     Check((int)Get(story,"burntCount")==i+1, "burn counted once");
                     if (i==5) break;
@@ -361,9 +364,9 @@ public static class VerifyUnited
                 }
                 else
                 {
-                    Call(story,"TickPan",2.4f);
+                    Call(story,"TickPan",4.7f);
                     Call(story,"UsePan",point);
-                    Call(story,"TickPan",2f);
+                    Call(story,"TickPan",3.8f);
                     Call(story,"UsePan",point);
                     Call(story,"TickPan",10f);
                     Call(story,"Plate");
@@ -391,11 +394,28 @@ public static class VerifyUnited
         foreach(string name in new[]{"desk","momRoom","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
            Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
         VerifyBrush(mom);
+        for (int i=0;i<6;i++)
+            foreach (string part in new[]{"Cup","Lid","Doll"})
+                Check(Resources.Load<Texture2D>("Story/"+part+i) != null,"nesting doll "+part+i);
+        foreach (string key in new[]{"Groceries","Brooch0","Brooch1","Brooch2","MotherPortrait","DaughterPortrait"})
+            Check(Resources.Load<Texture2D>("Story/"+key)!=null,"illustration "+key);
         foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "NadyaIdle", "EggTray", "DatePortraits"})
             Check(Resources.Load<Texture2D>("Story/" + key) != null, "story texture " + key);
         mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"MomRoom")});
         foreach (string activity in new[] {"Phone","Calculator","Brochures"})
             Check(!(bool)mt.GetField("momRoom"+activity+"Done",Flags).GetValue(mom), "fresh mom room " + activity);
+        mt.GetField("dialogueVisible",Flags).SetValue(mom,false);
+        mt.GetField("momRoomCalculatorOpen",Flags).SetValue(mom,true);
+        for(int column=0;column<2;column++)
+            for(int index=0;index<(column==0?4:7);index++)
+            {
+                Rect price=(Rect)mt.GetMethod("GetMomRoomPriceTagRect",Flags).Invoke(mom,new object[]{column,index});
+                for(int repeat=0;repeat<2;repeat++)
+                    mt.GetMethod("UpdateMomRoomCalculator",Flags).Invoke(mom,new object[]{price.center,true});
+            }
+        Check((int)mt.GetField("momRoomEconomyTotal",Flags).GetValue(mom)==315 &&
+              (int)mt.GetField("momRoomDesignTotal",Flags).GetValue(mom)==3300 &&
+              (bool)mt.GetField("momRoomDesignDormUnknown",Flags).GetValue(mom),"each expense counted once, housing unknown");
         Check(Resources.Load<Texture2D>("FamilyPrint") != null && Resources.Load<Texture2D>("DateLooks") != null,
             "family and full-length outfits imported");
         foreach (var clip in new[] { "HomeAir", "MemoryAir", "Phone" })
@@ -495,7 +515,6 @@ public static class VerifyUnited
         Call(s,"ClickMemory",Hit(s,"DrawerKey","keyArt"));
         Call(s,"ClickMemory",Area("DrawerLock").center);
         Check(Flag("DrawerOpen"),"unlock drawer");
-        Set(s,"quietMotion",false);
         Call(s,"ClickMemory",Hit(s,"PhotoPile","photosArt"));
         Check(!(bool)Get(s,"movingPhotos"),"cannot grab photos during key turn");
         Set(s,"keyStarted",Time.unscaledTime-1);

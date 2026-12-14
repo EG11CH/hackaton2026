@@ -11,9 +11,9 @@ namespace VseNaSvoihMestah
         private int burntCount;
         private int quickFlips;
         private bool warnedEarly;
-        private const float BrownAfter = 2.2f;
-        private const float FlipWindow = 5.5f;
-        private const float SecondSideTime = 1.8f;
+        private const float BrownAfter = 4.5f;
+        private const float FlipWindow = 7f;
+        private const float SecondSideTime = 3.6f;
         private readonly PancakeStage[] pancakes = new PancakeStage[FryPositions.Length];
         private readonly float[] cooking = new float[FryPositions.Length];
         private int portions = FullBowl;

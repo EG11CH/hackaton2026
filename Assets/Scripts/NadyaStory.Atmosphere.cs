@@ -20,8 +20,7 @@ namespace VseNaSvoihMestah
 
         private void LoadFoley()
         {
-            soundLevel = Mathf.Clamp(PlayerPrefs.GetInt("Nadya.Sound",3),0,4);
-            quietMotion = PlayerPrefs.GetInt("Nadya.ReducedMotion",0) == 1;
+            soundLevel = StoryMusic.Volume;
             if (paperSound == null) paperSound = Resources.Load<AudioClip>("Foley/Paper");
             if (drawerSound == null) drawerSound = Resources.Load<AudioClip>("Foley/Drawer");
             for (int i = 0; i < boards.Length; i++)
@@ -46,8 +45,8 @@ namespace VseNaSvoihMestah
         private void ApplyVolume()
         {
             StoryMusic.SetLevel(soundLevel);
-            if (sounds != null) sounds.volume = soundLevel / 4f;
-            if (panSound != null) panSound.volume = soundLevel * 0.105f;
+            if (sounds != null) sounds.volume = soundLevel / 100f;
+            if (panSound != null) panSound.volume = soundLevel * .0042f;
         }
 
         private double walkStarted;
@@ -93,7 +92,7 @@ namespace VseNaSvoihMestah
 
         private void ChangeMemory(System.Action change)
         {
-            if (!Application.isPlaying || quietMotion) change();
+            if (!Application.isPlaying) change();
             else StartCoroutine(Dissolve(change));
         }
 
@@ -108,7 +107,7 @@ namespace VseNaSvoihMestah
 
         private void VisitMemory(Spot id)
         {
-            if (quietMotion || !Application.isPlaying)
+            if (!Application.isPlaying)
                 BeginMemory(id);
             else
                 StartCoroutine(ZoomIntoMemory(id));
@@ -183,7 +182,7 @@ namespace VseNaSvoihMestah
 
         private void DrawWindowLight()
         {
-            if (quietMotion || roomBackground == null) return;
+            if (roomBackground == null) return;
             float time = Time.unscaledTime;
             // Shift narrow bands of the curtain. Keep the rod and the sill fixed.
             float x = IsBedroom ? 1438 : 102;
@@ -222,7 +221,6 @@ namespace VseNaSvoihMestah
 
         private void DrawMirrorGlint()
         {
-            if (quietMotion) return;
             float t = Mathf.Repeat(Time.unscaledTime,8f)/3f;
             if (t >= 1) return;
             float alpha = 0.16f*Mathf.Sin(t*Mathf.PI);

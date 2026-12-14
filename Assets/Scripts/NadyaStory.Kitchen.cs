@@ -50,7 +50,7 @@ namespace VseNaSvoihMestah
         private bool kitchenIntroComplete;
         private enum StoolPlace { Sink, Buffet, Table, Window, Stove }
         private static readonly Rect WindowArea = new Rect(0, 100, 177, 456);
-        private static readonly Rect HangingPan = new Rect(1130, 330, 77, 124);
+        private static readonly Rect HangingPan = new Rect(1138, 330, 59, 96);
         private bool AtWindow => stoolPlace == StoolPlace.Window;
         private float panMove;
         private float waterUntil;
@@ -199,7 +199,7 @@ namespace VseNaSvoihMestah
             if (!pullingStool)
                 return false;
 
-            if (carryingStool || (!standingOnStool && !quietMotion && Vector2.Distance(pointer, stoolGrab) > 24))
+            if (carryingStool || (!standingOnStool && Vector2.Distance(pointer, stoolGrab) > 24))
             {
                 if (!carryingStool)
                 {
@@ -463,8 +463,8 @@ namespace VseNaSvoihMestah
                 case Item.Potato3: return new Rect(732, 392, 156, 117);
                 case Item.Onion: return new Rect(1025, 350, 144, 158);
                 case Item.Egg: return new Rect(642, 181, 172, 108);
-                case Item.Flour: return new Rect(480, 445, 174, 216);
-                default: return new Rect(918, 505, 142, 156);
+                case Item.Flour: return new Rect(480, 469, 174, 216);
+                default: return new Rect(918, 529, 142, 156);
             }
         }
 

@@ -434,7 +434,7 @@ namespace VseNaSvoihMestah
         {
             float from = fade;
             float elapsed = 0;
-            float duration = quietMotion ? 0.1f : Mathf.Max(0.01f, seconds < 0 ? fadeDuration : seconds);
+            float duration = Mathf.Max(0.01f, seconds < 0 ? fadeDuration : seconds);
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;

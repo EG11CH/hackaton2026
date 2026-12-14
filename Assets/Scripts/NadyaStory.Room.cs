@@ -55,7 +55,7 @@ namespace VseNaSvoihMestah
         private static readonly Rect Unlock = new Rect(645, 746, 310, 64);
         private static readonly Rect DrawerLock = new Rect(724, 409, 152, 108);
         private static readonly Rect DrawerKey = new Rect(641, 547, 318, 156);
-        private static Rect Wheel(int i) => new Rect(681 + 85 * i, 396, 68, 105);
+        private static Rect Wheel(int i) => new Rect(694 + 76 * i, 418, 59, 106);
         private static Rect DollAt(int index)
         {
             float height = 596 - 72 * index;
@@ -69,7 +69,7 @@ namespace VseNaSvoihMestah
         private float photoOffset;
         private bool keySelected;
         private float keyStarted = -2;
-        private float KeyTime => quietMotion ? 1 : Mathf.Clamp01((Time.unscaledTime - keyStarted) / .86f);
+        private float KeyTime => Mathf.Clamp01((Time.unscaledTime - keyStarted) / .86f);
         [SerializeField] private Texture2D boardDrawing;
         private float snapshotStarted;
         private float caseOpenedAt = -10;
@@ -77,7 +77,7 @@ namespace VseNaSvoihMestah
         {
             get
             {
-                float t = quietMotion ? 1 : Mathf.SmoothStep(0, 1, (Time.unscaledTime - caseOpenedAt) / .78f);
+                float t = Mathf.SmoothStep(0, 1, (Time.unscaledTime - caseOpenedAt) / .78f);
                 Rect start = new Rect(Pocket.x, 244, Pocket.width, Pocket.height);
                 return new Rect(Vector2.Lerp(start.position, Pocket.position, t), Vector2.Lerp(start.size, Pocket.size, t));
             }
@@ -91,10 +91,10 @@ namespace VseNaSvoihMestah
         {
             if (boardDrawing != null)
             {
-                Rect frame = new Rect(771, 139, 116, 71);
+                Rect frame = new Rect(780, 124, 92, 92);
                 Fill(frame, Ink);
-                Fill(new Rect(774,142,110,65), Cream);
-                GUI.DrawTexture(new Rect(779,147,100,55), boardDrawing, ScaleMode.ScaleToFit);
+                Fill(new Rect(784,128,84,84), Cream);
+                GUI.DrawTexture(new Rect(789,133,74,74), boardDrawing, ScaleMode.ScaleToFit);
             }
             foreach (Hotspot spot in hotspots)
             {
@@ -339,12 +339,12 @@ namespace VseNaSvoihMestah
                         Fill(Stage, new Color(0.13f, 0.08f, 0.04f, 0.48f));
                         float progressTime = Mathf.SmoothStep(0, 1, (Time.unscaledTime - pocketStarted) / 0.72f);
                         Rect camera = Pocket;
-                        camera.y = Mathf.Lerp(Pocket.y, 244, quietMotion ? 1 : progressTime);
+                        camera.y = Mathf.Lerp(Pocket.y, 244, progressTime);
                         DrawPocket(camera);
                     }
                     DrawSceneSprite(TicketOnTable, ticketArt, !HasDialogue && SpriteContains(TicketOnTable, ticketArt, p));
                     if (!HasDialogue) DrawQuest("У зеркала", new[] { progress.Ticket ? "Рассмотреть билет ещё раз" : "Возьми билет со столика" });
-                    if (!quietMotion) Fill(Stage, new Color(1, 0.96f, 0.85f, Mathf.Clamp01(1 - (Time.unscaledTime - snapshotStarted) * 2.8f)));
+                    Fill(Stage, new Color(1, 0.96f, 0.85f, Mathf.Clamp01(1 - (Time.unscaledTime - snapshotStarted) * 2.8f)));
                     break;
                 case View.Case:
                     DrawCase(p);
@@ -411,23 +411,14 @@ namespace VseNaSvoihMestah
 
         private void DrawShell(int i, Rect shell, float lift, bool top)
         {
-            // Split the actual doll along its painted waist, preserving the original scale.
-            Texture2D doll = DollFace(i);
-            Rect r = FittedSprite(shell, doll);
-            float seam = r.y + r.height * .57f;
-            if (top)
-            {
-                r.y -= lift;
-                r.height *= .57f;
-                GUI.DrawTextureWithTexCoords(r, doll, new Rect(0, .43f, 1, .57f));
-            }
-            else
-            {
-                r.y = seam;
-                r.height *= .43f;
-                Ellipse(new Rect(r.x + 2, seam - r.width * .054f, r.width - 4, r.width * .108f), Ink);
-                GUI.DrawTextureWithTexCoords(r, doll, new Rect(0, 0, 1, .43f));
-            }
+            Rect body = FittedSprite(shell, DollFace(i));
+            Texture2D half = Art((top ? "Lid" : "Cup") + i);
+            float h = body.width * half.height / half.width;
+            float y = top ? Mathf.Max(25,body.y - lift - body.height * .11f) : body.yMax - h;
+            var target = new Rect(body.x,y,body.width,h);
+            var matrix = TurnDrawingAt(target.center,top ? -Mathf.Min(11, lift*.21f) : 0);
+            DrawSceneSprite(target, half);
+            GUI.matrix = matrix;
         }
 
         private void DrawDoll(Vector2 p)
@@ -450,7 +441,7 @@ namespace VseNaSvoihMestah
                 Rect end = RestingShell(step - 1);
                 float slide = last ? 0 : Mathf.SmoothStep(0, 1, (t - 0.48f) / 0.52f);
                 outer = new Rect(Vector2.Lerp(start.position, end.position, slide), Vector2.Lerp(start.size, end.size, slide));
-                float lift = Mathf.Lerp(Mathf.Min(180, start.y - 20), 42, slide);
+                float lift = Mathf.Lerp(Mathf.Min(186, start.y - 20 - start.height * .11f), 42, slide);
                 DrawShell(step - 1, outer, Mathf.SmoothStep(0, lift, t / 0.45f), true);
             }
             if (!last)

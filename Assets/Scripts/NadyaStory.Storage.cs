@@ -54,12 +54,9 @@ namespace VseNaSvoihMestah
                 if (!piece.Visible(cabinet))
                     continue;
                 bool hover = interactive && ActiveFixture(piece.Id) && piece.Mode != FixtureMode.Shelf && SpriteContains(piece.Area, piece.Texture, pointer);
-                DrawSceneSprite(piece.Area, piece.Texture, hover && !upper);
-                if (piece.Id == Spot.Buffet && piece.Mode == FixtureMode.Closed)
-                {
-                    DrawSceneSprite(new Rect(221, 191, 125, 267), buffetLeftDoor);
-                    DrawSceneSprite(new Rect(349, 191, 125, 267), buffetRightDoor);
-                }
+                // Closed doors are painted on the room background. Keep only the interaction masks.
+                if (cabinet.HasValue) DrawSceneSprite(piece.Area,piece.Texture,hover);
+                else if (hover && !upper) OutlineRectangle(piece.Area);
             }
             if (upper) OutlineRectangle(new Rect(540, 165, 640, 146));
         }

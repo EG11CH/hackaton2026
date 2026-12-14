@@ -88,7 +88,7 @@ namespace VseNaSvoihMestah
                     if (clean[i] || (Rotation * normals[i]).z >= -0.035f) continue;
                     Vector2 p = Rotation * points[i];
                     float t = Mathf.Clamp01(Vector2.Dot(p - start, line) / lengthSquared);
-                    if ((p - start - t * line).sqrMagnitude > 0.011f) continue;
+                    if ((p - start - t * line).sqrMagnitude > 0.0036f) continue;
                     clean[i] = true;
                     cleanArea += areas[i];
                     colors[i] = new Color32(255, (byte)(223 + colors[i].r / 14), 161, 255);

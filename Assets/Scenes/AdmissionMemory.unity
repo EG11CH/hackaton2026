@@ -241,8 +241,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VseNaSvoihMestah.AdmissionStory
   desk: {fileID: 2800000, guid: 67b593b52a2b418438ed736fca686a59, type: 3}
-  momArt: {fileID: 2800000, guid: d0c90d00147dd9547857d773a725509d, type: 3}
-  nadyaArt: {fileID: 2800000, guid: b64bd52a57568a7e302446f10d8b5a76, type: 3}
+  momArt: {fileID: 2800000, guid: 0516b2cbc4f14ca7a616eb79f285c52b, type: 3}
+  nadyaArt: {fileID: 2800000, guid: 467b97ddff434813a6c12fcc499e9e4e, type: 3}
   stillSketch: {fileID: 2800000, guid: 4c748d54e67458b4994026a1ec87f0d8, type: 3}
   stillColor: {fileID: 2800000, guid: 774a3a2c9f8bbb2498dc79004af8cbc2, type: 3}
   streetSketch: {fileID: 2800000, guid: bb03ff1fda3f0b34792df79452953aac, type: 3}
@@ -252,16 +252,16 @@ MonoBehaviour:
   interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
   nadyaPortraitUv:
     serializedVersion: 2
-    x: 0.34
-    y: 0.63
-    width: 0.3
-    height: 0.34
+    x: 0
+    y: 0.30
+    width: 1
+    height: 0.70
   momPortraitUv:
     serializedVersion: 2
-    x: 0.235
-    y: 0.655
-    width: 0.448
-    height: 0.345
+    x: 0
+    y: 0.30
+    width: 1
+    height: 0.70
   brushJar:
     serializedVersion: 2
     x: 300
@@ -282,10 +282,10 @@ MonoBehaviour:
     height: 280
   canvas:
     serializedVersion: 2
-    x: 430
-    y: 120
-    width: 740
-    height: 555
+    x: 520
+    y: 105
+    width: 560
+    height: 560
   dialogueFrame: {fileID: 2800000, guid: b1c1a56c701ebd3d5aee8b0cb6121d8b, type: 3}
   frameSourcePx:
     serializedVersion: 2

@@ -6,7 +6,7 @@ namespace VseNaSvoihMestah
     internal static class StoryPaper
     {
         public static readonly Color Ink = new Color(.22f,.115f,.055f);
-        private static readonly Color Disabled = new Color(.55f,.46f,.34f);
+        private static readonly Color Disabled = new Color(.35f,.25f,.18f);
 
         public static void Panel(Rect r, Texture2D texture)
         {

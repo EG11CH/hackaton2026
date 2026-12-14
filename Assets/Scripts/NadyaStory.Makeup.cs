@@ -489,7 +489,7 @@ namespace VseNaSvoihMestah
                 Matrix4x4.Translate(-center);
             return previous;
         }
-        private static Rect OptionButton(int index) => new Rect(800 + 235 * index, 718, 227, 61);
+        private static Rect OptionButton(int index) => new Rect(809 + 230 * index, 714, 222, 51);
 
         private static Vector2 FacePoint(float x, float y)
         {
@@ -617,10 +617,10 @@ namespace VseNaSvoihMestah
 
         private void DrawLenaAside()
         {
-            var paper = new Rect(155, 12, 584, 76);
+            var paper = new Rect(95, 4, 660, 90);
             DrawNotebookSlip(paper);
-            Text(new Rect(169, 30, 66, 27), "Лена", small, DeskAccent);
-            Text(new Rect(244, 27, 460, 53), lenaAside, small, DeskInk);
+            Text(new Rect(131, 25, 68, 46), "Лена", small, DeskAccent);
+            StoryPaper.Label(new Rect(211, 24, 506, 49), lenaAside, small, DeskInk, TextAnchor.MiddleLeft);
         }
 
         private void DrawPinnedReference(Vector2 pointer)
@@ -631,14 +631,14 @@ namespace VseNaSvoihMestah
             DrawDeskReference(ReferenceMiddle, ReferenceMiddleAngle, (referenceLook + 1) % ReferenceLooks.Length, stackHovered);
             DrawDeskReference(ReferenceThumbnail, ReferenceFrontAngle, referenceLook, topHovered);
 
-            DrawNotebookSlip(new Rect(1150, 49, 358, 224));
-            Text(new Rect(1200, 76, 269, 39), ReferenceNames[referenceLook], title, DeskInk);
+            DrawNotebookSlip(new Rect(1138, 36, 383, 240));
+            StoryPaper.Label(new Rect(1174, 70, 310, 42), ReferenceNames[referenceLook], title, DeskInk, TextAnchor.MiddleCenter);
             for (int i = 0; i < 3; i++)
             {
                 int tool = (int)Cosmetic.Blush + i;
                 float x = 1174 + 105 * i;
                 DrawSwatch(new Vector2(x + 49, 142), Options[tool][ReferenceLooks[referenceLook][tool]].Tint, false);
-                Text(new Rect(x + 13, 166, 94, 29), CosmeticNames[tool], small, DeskInk);
+                StoryPaper.Label(new Rect(x, 163, 99, 32), CosmeticNames[tool], small, DeskInk, TextAnchor.MiddleCenter);
             }
             DrawDeskButton(EnlargeReference, "Крупнее", pointer);
             DrawDeskButton(SwitchReference, "Сменить", pointer);
@@ -658,7 +658,7 @@ namespace VseNaSvoihMestah
         private void DrawReferenceCards(Vector2 pointer)
         {
             Fill(Stage, new Color(0.10f, 0.14f, 0.13f, 0.82f));
-            Text(new Rect(203, 70, 1160, 52), "Выбери макияж", title, Cream);
+            StoryPaper.Label(new Rect(203, 70, 1176, 52), "Выбери макияж", title, Cream, TextAnchor.MiddleCenter);
             for (int i = 0; i < ReferenceLooks.Length; i++)
             {
                 Rect card = ReferenceCard(i);
@@ -666,7 +666,7 @@ namespace VseNaSvoihMestah
                 if (card.Contains(pointer) || i == referenceLook)
                     Border(card, Honey, 4);
                 DrawReferencePortrait(new Rect(card.x + 22, card.y + 19, 326, 410), i);
-                Text(new Rect(card.x + 22, card.y + 445, card.width - 44, 44), ReferenceNames[i], title, DeskInk);
+                StoryPaper.Label(new Rect(card.x + 22, card.y + 445, card.width - 44, 44), ReferenceNames[i], title, DeskInk, TextAnchor.MiddleCenter);
                 for (int j = 2; j < 5; j++)
                 {
                     Color tint = Options[j][ReferenceLooks[i][j]].Tint;
@@ -833,9 +833,9 @@ namespace VseNaSvoihMestah
                     ? "Стереть · " + CosmeticNames[activeCosmetic] : "Салфетка") : CosmeticNames[hoveredTool];
                 if (holdingTool && hoveredTool == activeCosmetic)
                     label += " · положить";
-                var tag = new Rect(slot.center.x - 140, slot.yMax - 12, 280, 36);
+                var tag = new Rect(Mathf.Clamp(slot.center.x - 158, 778, 1230), Mathf.Min(slot.yMax - 12, 591), 316, 48);
                 DrawPaper(tag);
-                Text(tag, label, button, DeskInk);
+                StoryPaper.Label(new Rect(tag.x+10,tag.y+6,tag.width-20,tag.height-12),label,button,DeskInk,TextAnchor.MiddleCenter);
             }
         }
 
@@ -857,10 +857,10 @@ namespace VseNaSvoihMestah
 
         private void DrawOptions(Vector2 pointer)
         {
-            DrawNotebookSlip(new Rect(788, 675, 728, 117));
+            DrawNotebookSlip(new Rect(769, 645, 770, 150));
             CosmeticOption[] choices = Options[activeCosmetic];
             string heading = CosmeticNames[activeCosmetic] + "   /   " + choices[activeOption].Name;
-            Text(new Rect(805, 684, 695, 29), heading, small, DeskInk);
+            Text(new Rect(811, 674, 680, 32), heading, small, DeskInk);
             for (int i = 0; i < choices.Length; i++)
             {
                 Rect area = OptionButton(i);
@@ -868,7 +868,7 @@ namespace VseNaSvoihMestah
                 if (area.Contains(pointer))
                     Fill(area, DeskPaperShade);
                 DrawSwatch(new Vector2(area.x + 26, area.center.y), choices[i].Tint, selected);
-                Text(new Rect(area.x + 54, area.y + 5, area.width - 55, 52), choices[i].Name, small, DeskInk);
+                Text(new Rect(area.x + 54, area.y + 3, area.width - 65, 45), choices[i].Name, small, DeskInk);
                 if (selected)
                     Fill(new Rect(area.x, area.yMax - 3, area.width, 3), DeskAccent);
             }
@@ -876,7 +876,7 @@ namespace VseNaSvoihMestah
 
         private void DrawMakeupStatus()
         {
-            var paper = new Rect(86, 698, 656, 166);
+            var paper = new Rect(86, 683, 656, 185);
             DrawNotebookSlip(paper);
             string hint = holdingTool ? CosmeticNames[activeCosmetic] + " · нажми " + ZoneHints[activeCosmetic]
                 : "Возьми средство со стола";
@@ -889,14 +889,14 @@ namespace VseNaSvoihMestah
                 hint = CosmeticNames[lastAppliedCosmetic] + " · нанесено";
             else if (count == Options.Length && !holdingTool)
                 hint = "Все средства нанесены";
-            Text(new Rect(134, 729, 566, 36), hint, body, DeskInk);
+            Text(new Rect(134, 715, 556, 49), hint, body, DeskInk);
 
             string similarity = LookFeedback();
             Text(new Rect(134, 769, 190, 27), $"Нанесено {count}/7", small, DeskInk);
-            Text(new Rect(335, 772, 376, 35), similarity, small, DeskInk);
+            Text(new Rect(335, 766, 356, 34), similarity, small, DeskInk);
             for (int i = 0; i < Options.Length; i++)
             {
-                var mark = new Rect(136 + 39 * i, 801, 22, 22);
+                var mark = new Rect(136 + 39 * i, 808, 22, 22);
                 Border(mark, DeskPaperShade, 1);
                 if (appliedLook[i] >= 0)
                     Text(mark, "✓", button, DeskAccent);
@@ -1326,11 +1326,11 @@ namespace VseNaSvoihMestah
             }
             DrawWorkspaceBackground(mirrorIllustration);
             Fill(Stage, new Color(0.16f, 0.095f, 0.07f, 0.64f));
-            float arrival = quietMotion ? 1 : Mathf.SmoothStep(0, 1, photoElapsed / ShutterTime);
-            var camera = new Rect(530, Mathf.Lerp(-306, 40, arrival), 540, 304);
-            GUI.DrawTexture(camera, instantCameraArt, ScaleMode.StretchToFill);
+            float arrival = Mathf.SmoothStep(0, 1, photoElapsed / ShutterTime);
+            var camera = new Rect(591.5f, Mathf.Lerp(-375, 22, arrival), 417, 371);
+            GUI.DrawTexture(camera, instantCameraArt, ScaleMode.ScaleToFit);
             float flash = Mathf.Clamp01(1 - Mathf.Abs(photoElapsed - ShutterTime - 0.08f) / 0.15f);
-            if (!quietMotion && flash > 0)
+            if (flash > 0)
                 Fill(Stage, new Color(1, 0.97f, 0.88f, flash * 0.88f));
 
             Vector2 printProgress = PhotoProgress(photoElapsed - FeedTime);
@@ -1348,7 +1348,7 @@ namespace VseNaSvoihMestah
                 float drop = Mathf.SmoothStep(0, 1, (photoElapsed - FeedTime - 0.88f) / 0.24f);
                 DrawInstantPrint(new Rect(636, slotY + 45 * drop, 328, 405), printProgress.y, replayFromPocket ? progress.Look : null);
                 if (printProgress.y < 1)
-                    Text(new Rect(595, 772, 410, 47), "Снимок проявляется", button, Cream);
+                    Text(new Rect(595, 812, 410, 47), "Снимок проявляется", button, Cream);
             }
             AdvancePhoto(Time.frameCount, Time.unscaledDeltaTime);
         }
@@ -1402,7 +1402,8 @@ namespace VseNaSvoihMestah
         {
             Fill(new Rect(print.x + 5, print.y + 7, print.width, print.height), new Color(0.12f, 0.08f, 0.07f, 0.30f));
             Fill(print, Cream);
-            var photo = MapZone(print, new Rect(0.056f, 0.047f, 0.888f, 0.79f));
+            float side = Mathf.Min(print.width * .888f, print.height * .79f);
+            var photo = new Rect(print.center.x - side/2, print.y + print.height*.047f, side, side);
             Fill(photo, new Color(0.54f, 0.66f, 0.60f));
             var clothes = look != null ? progress.Outfit : outfit;
             bool dressed = clothes != null && clothes.Ready;

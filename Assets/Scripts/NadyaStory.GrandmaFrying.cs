@@ -82,10 +82,10 @@ namespace VseNaSvoihMestah
             if (grandmaTime < 0)
             {
                 DrawWorkspaceBackground(roomBackground);
+                DrawPanOnStove();
+                DrawSceneSprite(new Rect(1001, 438, 45, 28), friedPancake);
                 DrawPerson(youngNadya, 820, FloorY + 9, 304, false, false, Honey);
                 DrawPerson(grandmother, 1170, FloorY - 5, 394, true, false, Cream);
-                DrawPanOnStove();
-                DrawSceneSprite(new Rect(987, 430, 58, 38), friedPancake);
                 float t = Mathf.Sin(grandmaTime * 5);
                 var pivot = new Vector2(1155, 494);
                 Matrix4x4 old = TurnDrawingAt(pivot, 14 + 10 * t);

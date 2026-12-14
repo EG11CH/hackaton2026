@@ -11,7 +11,6 @@ namespace VseNaSvoihMestah
         private Page page;
         private bool atTitle;
         private bool itemPage;
-        private static bool quietMotion;
         private static int soundLevel;
         private GUIStyle coverTitle, menuText, menuSmall;
         private Texture2D coverShade;
@@ -21,8 +20,11 @@ namespace VseNaSvoihMestah
         private static readonly Rect AlbumBack = new Rect(189, 783, 272, 60);
         private static readonly Rect AlbumNext = new Rect(1032, 783, 380, 60);
         private static Rect HomeRow(int index) => new Rect(103, 467 + 82 * index, 423, 67);
-        private static Rect Level(int index) => new Rect(110 + index * 106, 411, 96, 59);
-        private static readonly Rect MotionRow = new Rect(110, 547, 435, 62);
+        private static readonly Rect VolumeTrack = new Rect(124, 416, 505, 56);
+        private bool movingVolume;
+
+        private static int VolumeAt(float x) =>
+            Mathf.RoundToInt(100 * Mathf.InverseLerp(VolumeTrack.x, VolumeTrack.xMax, x));
 
         private static bool EscapePressed()
         {
@@ -38,6 +40,7 @@ namespace VseNaSvoihMestah
 
         private void OpenPage(Page next)
         {
+            movingVolume = false;
             page = next;
             itemPage = false;
             PlaySound(paperSound);
@@ -82,20 +85,19 @@ namespace VseNaSvoihMestah
                 }
             }
             else if (click && BackTab.Contains(point)) BackFromPage();
-            else if (click && page == Page.Settings)
+            else if (page == Page.Settings)
             {
-                for (int i = 0; i < 5; i++)
-                    if (Level(i).Contains(point))
-                    {
-                        soundLevel = i;
-                        PlayerPrefs.SetInt("Nadya.Sound", i);
-                        ApplyVolume();
-                        PlaySound(paperSound);
-                    }
-                if (MotionRow.Contains(point))
+                if (click) movingVolume = new Rect(VolumeTrack.x-16,VolumeTrack.y,VolumeTrack.width+32,VolumeTrack.height).Contains(point);
+                if (movingVolume && (click || MouseHeld()))
                 {
-                    quietMotion = !quietMotion;
-                    PlayerPrefs.SetInt("Nadya.ReducedMotion", quietMotion ? 1 : 0);
+                    soundLevel = VolumeAt(point.x);
+                    PlayerPrefs.SetInt("Nadya.Volume", soundLevel);
+                    ApplyVolume();
+                }
+                if (movingVolume && !MouseHeld())
+                {
+                    movingVolume = false;
+                    PlayerPrefs.Save();
                     PlaySound(paperSound);
                 }
             }
@@ -147,15 +149,14 @@ namespace VseNaSvoihMestah
             if (page == Page.Settings)
             {
                 Text(new Rect(101, 177, 670, 126), "Настройки", coverTitle, Cream);
-                Text(new Rect(110, 336, 490, 60), "Громкость звуков", menuText, Cream);
-                for (int i = 0; i < 5; i++)
-                {
-                    Rect r = Level(i);
-                    StoryPaper.Button(r, questPanel, i == 0 ? "Выкл." : (i * 25) + "%", button, soundLevel == i || r.Contains(Pointer()));
-                    if (r.Contains(Pointer())) Border(r,Cream,2);
-
-                }
-                DrawDeskButton(MotionRow, quietMotion ? "Движение уменьшено" : "Обычное движение", Pointer());
+                Text(new Rect(110, 336, 400, 60), "Музыка и звуки", menuText, Cream);
+                StoryPaper.Label(new Rect(512,336,130,60), soundLevel+"%", menuText, Cream, TextAnchor.MiddleRight);
+                Rect r = VolumeTrack;
+                float x = Mathf.Lerp(r.x, r.xMax, soundLevel / 100f);
+                Fill(new Rect(r.x,440,r.width,8),new Color(.97f,.88f,.72f,.32f));
+                Fill(new Rect(r.x,440,x-r.x,8),Honey);
+                Ellipse(new Rect(x-16,428,32,32), Cream);
+                Ellipse(new Rect(x-10,434,20,20), movingVolume || r.Contains(Pointer()) ? Honey : Ink);
             }
             else
             {

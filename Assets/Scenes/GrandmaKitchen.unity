@@ -96,31 +96,31 @@ MonoBehaviour:
   - Texture: {fileID: 2800000, guid: de07c10fd92bfd7248fd0a361d63cdc2, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1295573
-      y: 0.0927734
-      width: 0.7278646
-      height: 0.7587891
+      x: 0.0581818
+      y: 0.1031746
+      width: 0.7672727
+      height: 0.7830688
   - Texture: {fileID: 2800000, guid: fad5269d06f6ae913bd0aedffd8d6722, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0143541
-      y: 0.0159490
-      width: 0.9681021
-      height: 0.9728868
+      x: 0.039604
+      y: 0.0588235
+      width: 0.9232673
+      height: 0.8964706
   - Texture: {fileID: 2800000, guid: 8b53d5c6be13f5a09f4766f9afc8d3f7, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0477308
-      y: 0.0276423
-      width: 0.8967136
-      height: 0.9577236
+      x: 0.0393519
+      y: 0.0541176
+      width: 0.875
+      height: 0.9035294
   - Texture: {fileID: 2800000, guid: 6d130ab666d6eb6fbb5b64eb59bc50e9, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0277557
-      y: 0.0232558
-      width: 0.9302141
-      height: 0.9542903
+      x: 0.0813397
+      y: 0.0588235
+      width: 0.8875598
+      height: 0.8964706
   - Texture: {fileID: 2800000, guid: 267da8f24e56d736dffde64da85ce651, type: 3}
     Uv:
       serializedVersion: 2
@@ -138,52 +138,52 @@ MonoBehaviour:
   - Texture: {fileID: 2800000, guid: 8470634146773ffdbd7c7ed5ace0a08b, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0299479
-      y: 0.0546875
-      width: 0.9401042
-      height: 0.8837891
+      x: 0
+      y: 0
+      width: 1
+      height: 1
   - Texture: {fileID: 2800000, guid: 5c338000a4f91ca66a6d78e6e77ba5a3, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1516768
-      y: 0.1042535
-      width: 0.6859756
-      height: 0.8031693
+      x: 0
+      y: 0
+      width: 1
+      height: 1
   - Texture: {fileID: 2800000, guid: ae5b32d2055f198e375b56ccb4857111, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1712240
-      y: 0.1064453
-      width: 0.6582031
-      height: 0.8134766
+      x: 0.0445545
+      y: 0.1237624
+      width: 0.8787129
+      height: 0.7574257
   - Texture: {fileID: 2800000, guid: fea5478a7a18408b4ba2dde9bc867d4d, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.3020833
-      y: 0.2587891
-      width: 0.3750000
-      height: 0.4716797
+      x: 0.2072727
+      y: 0.1162791
+      width: 0.52
+      height: 0.7151163
   - Texture: {fileID: 2800000, guid: 49862c768b5c4e55ee5f3a7520aa429e, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1126302
-      y: 0.0830078
-      width: 0.7558594
-      height: 0.8320312
+      x: 0.1244019
+      y: 0.220297
+      width: 0.7727273
+      height: 0.5519802
   - Texture: {fileID: 2800000, guid: 346d056e39d456bf10cd3e240ed6c4b2, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2484756
-      y: 0.1684737
-      width: 0.4870427
-      height: 0.6713928
+      x: 0.2706767
+      y: 0.0529101
+      width: 0.5413534
+      height: 0.9047619
   - Texture: {fileID: 2800000, guid: b49a2bff030b40f0bebe7249be4e0ee3, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0538401
-      y: 0.0826645
-      width: 0.8891528
-      height: 0.8731942
+      x: 0.1196172
+      y: 0.0705882
+      width: 0.84689
+      height: 0.8211765
   - Texture: {fileID: 2800000, guid: 4f67193aafaac664154af282a8126463, type: 3}
     Uv:
       serializedVersion: 2
@@ -194,10 +194,10 @@ MonoBehaviour:
   - Texture: {fileID: 2800000, guid: e8b825f96b05db82d6af95600d8f08ef, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1408200
-      y: 0.0670471
-      width: 0.7040998
-      height: 0.8687589
+      x: 0.2243902
+      y: 0.0580357
+      width: 0.6365854
+      height: 0.8214286
   - Texture: {fileID: 2800000, guid: 370a73033be333ab6a0c536ebf5e18c8, type: 3}
     Uv:
       serializedVersion: 2
@@ -208,115 +208,115 @@ MonoBehaviour:
   - Texture: {fileID: 2800000, guid: 93487762ca3abc4bf92a57ea5b9ffde7, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2432900
-      y: 0.0535977
-      width: 0.5021645
-      height: 0.9067548
+      x: 0.2903226
+      y: 0.0825893
+      width: 0.437788
+      height: 0.7276786
   - Texture: {fileID: 2800000, guid: 52a232bc7383307a9e55b5af13f8d641, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2004573
-      y: 0.1159299
-      width: 0.5564024
-      height: 0.8090075
+      x: 0.3007519
+      y: 0.0377907
+      width: 0.4830827
+      height: 0.9447674
   - Texture: {fileID: 2800000, guid: 2348bad55e7a7715c8f81689c6c59013, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1974085
-      y: 0.1551293
-      width: 0.5602134
-      height: 0.7681401
+      x: 0.215859
+      y: 0.0436047
+      width: 0.5748899
+      height: 0.8401163
   - Texture: {fileID: 2800000, guid: 8f880738485b0f19bd72d2d61b228553, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0592910
-      y: 0.1155047
-      width: 0.8863081
-      height: 0.7502601
+      x: 0.0207373
+      y: 0.2179177
+      width: 0.8986175
+      height: 0.535109
   - Texture: {fileID: 2800000, guid: dcb033c4ed8a4ad6ef37cb5cb89ce9d6, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0924479
-      y: 0.0703125
-      width: 0.8287760
-      height: 0.8544922
+      x: 0.0926829
+      y: 0.3333333
+      width: 0.8731707
+      height: 0.4834606
   - Texture: {fileID: 2800000, guid: c0101ec645653d2d102af5a599051a46, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0467883
-      y: 0.0336808
-      width: 0.8913561
-      height: 0.9270249
+      x: 0.0717593
+      y: 0.0376471
+      width: 0.8287037
+      height: 0.8658824
   - Texture: {fileID: 2800000, guid: 42638d09a473655cdec14d0600dcbdc3, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2623698
-      y: 0.2294922
-      width: 0.4752604
-      height: 0.5478516
+      x: 0.2556391
+      y: 0.0331126
+      width: 0.6221805
+      height: 0.8476821
   - Texture: {fileID: 2800000, guid: d3b2a6185dc766b33f06392f4738efd1, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2597656
-      y: 0.2314453
-      width: 0.4759115
-      height: 0.5488281
+      x: 0.1836364
+      y: 0.0364238
+      width: 0.6
+      height: 0.8344371
   - Texture: {fileID: 2800000, guid: 73de9f1c97d365e5b581658c3ba9cb08, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1953125
-      y: 0.1640625
-      width: 0.6041667
-      height: 0.6923828
+      x: 0.1409692
+      y: 0.0165563
+      width: 0.7356828
+      height: 0.8708609
   - Texture: {fileID: 2800000, guid: c40f7e00a97303c9b05c4d1320ca0b99, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0824742
-      y: 0.0938252
-      width: 0.8318795
-      height: 0.8372093
+      x: 0.0965347
+      y: 0.0776471
+      width: 0.8539604
+      height: 0.8141176
   - Texture: {fileID: 2800000, guid: 9a0a3fb0fd9427a1f7f824a932e7d9a0, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.3335872
-      y: 0.2353923
-      width: 0.3290175
-      height: 0.4991653
+      x: 0.2643172
+      y: 0.1031746
+      width: 0.4515419
+      height: 0.8174603
   - Texture: {fileID: 2800000, guid: 9be347a74b628bb036979c5129eff64c, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1166159
-      y: 0.0792327
-      width: 0.7431402
-      height: 0.8265221
+      x: 0.1195122
+      y: 0.125908
+      width: 0.7658537
+      height: 0.7070218
   - Texture: {fileID: 2800000, guid: c68c21603432feb66f771368e14910a4, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.3125000
-      y: 0.0234375
-      width: 0.3671875
-      height: 0.9485677
+      x: 0.4122137
+      y: 0.0
+      width: 0.2620865
+      height: 0.9512195
   - Texture: {fileID: 2800000, guid: 8909768f98a265d1c84c4596cad0e471, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.2490087
-      y: 0.2117081
-      width: 0.4750198
-      height: 0.5589415
+      x: 0.2121951
+      y: 0.0968523
+      width: 0.6560976
+      height: 0.7893462
   - Texture: {fileID: 2800000, guid: 78a697014692a34c5259dafed7e724a6, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.1588542
-      y: 0.1064453
-      width: 0.6822917
-      height: 0.8007812
+      x: 0.0682927
+      y: 0.0848214
+      width: 0.9268293
+      height: 0.7209821
   - Texture: {fileID: 2800000, guid: 69db46f3360cfb9e471274e84348f7ef, type: 3}
     Uv:
       serializedVersion: 2
-      x: 0.0400552
-      y: 0.0966851
-      width: 0.9221915
-      height: 0.8066298
+      x: 0.0
+      y: 0.4071247
+      width: 0.9193548
+      height: 0.346056
   buffetLeftDoor: {fileID: 2800000, guid: c2cc8db5f4f2538b9bd89c2e1ed03eac, type: 3}
   buffetRightDoor: {fileID: 2800000, guid: 3047d6b59d505f0d81d2d9b9f7fd843a, type: 3}
   buffetStool: {x: 350, y: 785}
