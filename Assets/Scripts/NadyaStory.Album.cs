@@ -3,14 +3,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     public sealed partial class NadyaStory
     {
         private enum Page { Closed, Home, Settings, Credits, Album }
         private Page page;
         private bool atTitle;
-        private bool itemPage;
+        private int albumPage;
+        private bool itemPage => albumPage == 1;
         private static int soundLevel;
         private GUIStyle coverTitle, menuText, menuSmall;
         private Texture2D coverShade;
@@ -35,14 +36,14 @@ namespace VseNaSvoihMestah
 #endif
         }
 
-        private bool CanBrowse => (view == View.Side || view == View.DemoEnd) &&
+        private bool CanBrowse => (view == View.Side || view == View.DemoEnd && snapped) &&
             !HasDialogue && !openCabinet.HasValue && !pullingStool && !transitioning;
 
         private void OpenPage(Page next)
         {
             movingVolume = false;
             page = next;
-            itemPage = false;
+            albumPage = 0;
             PlaySound(paperSound);
         }
 
@@ -65,12 +66,13 @@ namespace VseNaSvoihMestah
             if (escape || (page != Page.Home && ReturnPressed())) BackFromPage();
             else if (page == Page.Home)
             {
-                if (confirm || (click && HomeRow(0).Contains(point)))
+                if (atTitle && PlayerPrefs.HasKey(SaveKey) && (confirm || click && ResumeGame.Contains(point))) RestoreCheckpoint();
+                else if (confirm || (click && HomeRow(0).Contains(point)))
                 {
                     bool start = atTitle;
                     atTitle = false;
                     OpenPage(Page.Closed);
-                    if (start) BeginBirthday();
+                    if (start) { PlayerPrefs.DeleteKey(SaveKey); PlayerPrefs.Save(); BeginBirthday(); }
                 }
                 else if (click && HomeRow(1).Contains(point)) OpenPage(Page.Settings);
                 else if (click && HomeRow(2).Contains(point)) OpenPage(Page.Credits);
@@ -80,7 +82,7 @@ namespace VseNaSvoihMestah
                 if (AlbumBack.Contains(point)) BackFromPage();
                 else if (AlbumNext.Contains(point))
                 {
-                    itemPage = !itemPage;
+                    albumPage = (albumPage+1)%3;
                     PlaySound(paperSound);
                 }
             }
@@ -139,8 +141,10 @@ namespace VseNaSvoihMestah
             Fill(new Rect(110, 155, 286, 2), Honey);
             if (page == Page.Home)
             {
-                Text(new Rect(101, 171, 794, 224), "Всё на своих\nместах", coverTitle, Cream);
-                MenuLink(HomeRow(0), atTitle ? "Играть" : "Продолжить");
+                Text(new Rect(101, 171, 794, 224), Application.productName, coverTitle, Cream);
+                bool saved = atTitle && PlayerPrefs.HasKey(SaveKey);
+                if (saved) MenuLink(ResumeGame,"Продолжить");
+                MenuLink(HomeRow(0), atTitle ? (saved ? "Новая игра" : "Играть") : "Продолжить");
                 MenuLink(HomeRow(1), "Настройки");
                 MenuLink(HomeRow(2), "Авторы");
                 Text(new Rect(110, 782, 680, 48), "A / D  —  ходить      ·      Мышь  —  взаимодействовать", menuSmall, Cream);
@@ -161,7 +165,7 @@ namespace VseNaSvoihMestah
             else
             {
                 Text(new Rect(101, 177, 670, 126), "Авторы", coverTitle, Cream);
-                Text(new Rect(110, 342, 654, 99), "Команда «Всё на своих местах»", menuText, Cream);
+                Text(new Rect(110, 342, 654, 99), "Команда «" + Application.productName + "»", menuText, Cream);
             }
             MenuLink(BackTab, "Назад");
         }
@@ -185,6 +189,17 @@ namespace VseNaSvoihMestah
                 Ellipse(new Rect(810,y,14,14),DeskInk);
                 Fill(new Rect(783,y+3,34,6),Honey);
             }
+            if (albumPage == 2)
+            {
+                int work = Mathf.Clamp(AdmissionStory.PickedWork,0,2);
+                var names = new[]{"Натюрморт","Улица","Дом с окнами"};
+                AlbumEntry(0,"Билет в кино",progress.Ticket,"Билет № 317. Наше первое свидание.","Посмотреть билет у зеркала",ticketArt);
+                AlbumEntry(1,"Поступление",AdmissionStory.Completed,
+                    "«"+names[work]+"». Мама сказала: «Подавай». Я поступила на графический дизайн.",
+                    "Показать маме портфолио",albumWorks!=null && albumWorks.Length>work ? albumWorks[work] : boardDrawing);
+            }
+            else
+            {
             AlbumEntry(0,itemPage ? "Кассета с фотобумагой" : "Бабушкины драники",
                 itemPage ? progress.Film : progress.GrandmaHint,
                 itemPage ? "Бабушка спрятала её под старыми фотографиями." : "Первый драник мы всегда делили пополам.",
@@ -195,8 +210,9 @@ namespace VseNaSvoihMestah
                 itemPage ? "Лена помнила, в каком кармане он лежит." : DateCaption(),
                 itemPage ? "Проверить чемодан у шкафа" : "Взять палетку у зеркала",
                 itemPage ? pocketArt : null);
+            }
             DrawDeskButton(AlbumBack, view == View.DemoEnd ? "К финалу" : "В комнату", Pointer());
-            DrawDeskButton(AlbumNext, itemPage ? "К воспоминаниям" : "К находкам", Pointer());
+            DrawDeskButton(AlbumNext, itemPage ? "Билет и поступление" : albumPage==2 ? "К воспоминаниям" : "К находкам", Pointer());
         }
 
         private void AlbumEntry(int side, string label, bool found, string caption, string clue, Texture2D art)
@@ -210,14 +226,15 @@ namespace VseNaSvoihMestah
                 Border(card,DeskPaperShade,3);
                 Text(card,"Здесь будет снимок",button,DeskAccent);
             }
-            else if (side == 1 && !itemPage)
+            else if (side == 1 && albumPage == 0)
                 DrawInstantPrint(new Rect(x+110,191,313,391),1,progress.Look);
             else
             {
                 DrawPaper(card);
                 var image = new Rect(card.x+10,card.y+10,500,284);
-                if (art != null) GUI.DrawTexture(image,art,ScaleMode.ScaleAndCrop);
-                else if (letterInHands != null) GUI.DrawTexture(image,letterInHands,ScaleMode.ScaleAndCrop);
+                if (albumPage == 2 && side == 0) DrawCinemaTicket(image);
+                else if (art != null) GUI.DrawTexture(image, art, albumPage == 2 ? ScaleMode.ScaleToFit : ScaleMode.ScaleAndCrop);
+                else if (letterInHands != null) GUI.DrawTexture(image, letterInHands, ScaleMode.ScaleAndCrop);
                 Fill(new Rect(card.center.x-56,card.y-10,112,26),new Color(0.83f,0.67f,0.40f,0.66f));
             }
             GUI.matrix = old;

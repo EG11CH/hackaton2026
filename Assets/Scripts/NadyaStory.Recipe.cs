@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     public sealed partial class NadyaStory
     {
@@ -35,6 +35,7 @@ namespace VseNaSvoihMestah
         private System.Collections.IEnumerator WriteRecipe()
         {
             progress.GrandmaHint = true;
+            SaveCheckpoint();
             view = View.Writing;
             PlaySound(paperSound);
             yield return new WaitForSecondsRealtime(2.8f);
@@ -57,7 +58,7 @@ namespace VseNaSvoihMestah
                 handwriting.wordWrap = false;
                 string[] lines = recipe.Split('\n');
                 while (handwriting.fontSize > 20 && System.Array.Exists(lines,
-                    line => handwriting.CalcSize(new GUIContent(line)).x > 692))
+                    line => handwriting.CalcSize(new GUIContent(line)).x > 666))
                     handwriting.fontSize--;
             }
             Color ink = new Color(0.23f, 0.13f, 0.09f);
@@ -65,7 +66,7 @@ namespace VseNaSvoihMestah
             float y = 206;
             foreach (string line in recipe.Split('\n'))
             {
-                Text(new Rect(435, y, 693, 55), line, handwriting, ink);
+                Text(new Rect(458, y, 667, 55), line, handwriting, ink);
                 y += 43;
             }
             Text(new Rect(725, 658, 405, 70), "Надюшке от бабушки", handwriting, ink);

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     public sealed partial class NadyaStory
     {
@@ -104,6 +104,7 @@ namespace VseNaSvoihMestah
             if (fade > 0)
                 Fill(Stage, new Color(0.08f, 0.052f, 0.034f, fade));
 
+            if (paused) DrawPause();
             GUI.EndGroup();
             GUI.matrix = oldMatrix;
         }
@@ -117,7 +118,7 @@ namespace VseNaSvoihMestah
             body = MakeStyle(24, FontStyle.Normal, TextAnchor.UpperLeft);
             small = MakeStyle(19, FontStyle.Normal, TextAnchor.UpperLeft);
             button = MakeStyle(23, FontStyle.Normal, TextAnchor.MiddleCenter);
-            buttonLeft = MakeStyle(27, FontStyle.Normal, TextAnchor.UpperLeft);
+            buttonLeft = MakeStyle(23, FontStyle.Bold, TextAnchor.UpperLeft);
             circle = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             circle.hideFlags = HideFlags.HideAndDontSave;
             for (int y = 0; y < 64; y++)
@@ -133,6 +134,7 @@ namespace VseNaSvoihMestah
 
         private void OnDestroy()
         {
+            if (readyBell != null) Destroy(readyBell);
             if (shadowLayer != null) Destroy(shadowLayer);
             ReleaseOnion();
             if (flourPile != null) Destroy(flourPile);
@@ -184,6 +186,7 @@ namespace VseNaSvoihMestah
                 GUI.DrawTexture(Stage, roomBackground, ScaleMode.StretchToFill);
             else
                 DrawBackdropFallback();
+            if (memoryZoom > 0) SoftenBackground();
             DrawWindowLight();
 
             Vector2 pointer = Pointer();
@@ -217,10 +220,9 @@ namespace VseNaSvoihMestah
                 DrawPerson(grandmother, 1220 - 83 * step, FloorY - 5, 394, true, step > .1f, new Color(0.52f, 0.30f, 0.27f));
                 Texture2D child = standingOnStool && !AtWindow && childBack != null ? childBack : youngNadya;
                 float floor = standingOnStool ? StoolArea(StoolFeet).y + 13 : FloorY + 9;
-                if (!standingOnStool && (moving || carryingStool))
-                    DrawChildStep(floor, carryingStool && !liftingStool);
-                else
-                    DrawPerson(child, playerX, floor, 304, standingOnStool ? AtWindow : facingLeft, moving, new Color(.40f,.47f,.32f));
+                DrawPerson(child, playerX, floor, 304, standingOnStool ? AtWindow : facingLeft, moving, new Color(.40f,.47f,.32f));
+                if (carryingStool && !liftingStool)
+                    DrawStool(new Vector2(playerX + (facingLeft ? -42 : 42), floor - 35), false);
                 if (kitchenPhase == KitchenPhase.StorePot) DrawSideStove(canHover, pointer);
                 if (kitchenIntroComplete)
                     DrawKitchenTasks();
@@ -347,28 +349,44 @@ namespace VseNaSvoihMestah
             walkFrames = frames;
         }
 
-        private void DrawChildStep(float floor, bool carrying)
+        // Original 2560 × 1440 animation sheets. Align each planted foot to the floor.
+        private static void DrawWalkPose(Texture2D pose, float x, float floor, float height,
+            bool flipped, float center, float bottom, float canvasHeight)
         {
-            // Three poses per step. Distance drives both the drawings and the heel strikes.
-            int i = moving ? Mathf.FloorToInt(childTravel * 3 / StepLength) % 6 : 1;
-            Texture2D poses = Art(carrying ? "CarryStool" : "ChildWalk");
-            const float h = 309, w = h * 432 / 680;
-            float x = playerX + (carrying ? (facingLeft ? 39 : -39) : 0);
-            Ellipse(new Rect(x - 55, floor - 8, 110, 15), new Color(.12f,.08f,.05f,.36f));
-            var uv = new Rect((i % 3 + (facingLeft ? 1 : 0)) / 3f, i < 3 ? .5f : 0, (facingLeft ? -1 : 1) / 3f, .5f);
-            GUI.DrawTextureWithTexCoords(new Rect(x - w/2, floor - h, w, h), poses, uv);
+            const float span = 336f;
+            float width = height * span / canvasHeight;
+            float dx = flipped ? -span : span;
+            var uv = new Rect((center - dx/2) / 2560f, (1440f - bottom) / 1440f, dx / 2560f, canvasHeight / 1440f);
+            GUI.DrawTextureWithTexCoords(new Rect(x - width/2, floor - height, width, height), pose, uv);
         }
+
+        private readonly Texture2D[] childPoses = new Texture2D[5];
+        private static readonly string[] ChildPoseNames = { "Child00", "Child03", "Child06", "Child09", "ChildIdle" };
+        private static readonly float[] ChildFeet = { 1316, 1320, 1315, 1318 };
 
         private void DrawPerson(Texture2D portrait, float x, float floor, float height, bool flipped, bool walking, Color coat)
         {
             Ellipse(new Rect(x - height * 0.18f, floor - 8, height * 0.36f, 15), new Color(0.12f, 0.08f, 0.05f, 0.36f));
-            if (portrait == adultNadya && IsBedroom)
+            if (walking && portrait == adultNadya && IsBedroom && walkFrames != null)
             {
-                Texture2D pose = walking && walkFrames != null ? walkFrames[walkFrame % walkFrames.Length] : Art("NadyaIdle");
-                float width = height * pose.width / pose.height;
-                GUI.DrawTextureWithTexCoords(new Rect(x - width / 2, floor - height, width, height), pose,
-                    new Rect(flipped ? 1 : 0, 0, flipped ? -1 : 1, 1));
+                DrawWalkPose(walkFrames[walkFrame % walkFrames.Length], x, floor, height, flipped,
+                    364, walkFrame % 2 == 0 ? 1313 : 1317, 720);
                 return;
+            }
+            if (!IsBedroom && portrait == youngNadya)
+            {
+                // Land on frames 03 and 09 as Footstep crosses each step boundary.
+                int i = (Mathf.FloorToInt(childTravel * 2 / StepLength) + 1) % 4;
+                int slot = walking ? i : 4;
+                if (childPoses[slot] == null)
+                    childPoses[slot] = Resources.Load<Texture2D>("NadyaWalk/" + ChildPoseNames[slot]);
+                var pose = childPoses[slot];
+                if (pose != null)
+                {
+                    DrawWalkPose(pose, x, floor, height, flipped, walking ? 360 : 352,
+                        walking ? ChildFeet[i] : 1317, 628);
+                    return;
+                }
             }
             float bob = walking ? Mathf.Abs(Mathf.Sin(WalkPhase)) * 5 : 0;
             var bounds = new Rect(x - height * 0.31f, floor - height - bob, height * 0.62f, height);
@@ -470,9 +488,21 @@ namespace VseNaSvoihMestah
             {
                 familyStarted = Time.unscaledTime;
                 familyPrint = Resources.Load<Texture2D>("FamilyPrint");
-                PlaySound(shutter);
             }
-            float reveal = Mathf.SmoothStep(0, 1, (Time.unscaledTime - familyStarted) / 2.2f);
+            float elapsed = Time.unscaledTime - familyStarted;
+            if (elapsed < 4)
+            {
+                DrawWorkspaceBackground(Art("TimerRoom"));
+                Fill(Stage, new Color(.15f,.08f,.04f,.08f));
+                float run = Mathf.SmoothStep(0,1,(elapsed-.9f)/2.8f);
+                walkFrame = (int)(elapsed * 13);
+                DrawPerson(adultNadya, 248 + run*582, 826-run*163, 538-run*105, elapsed<.85f, run>0 && run<1, Ink);
+                DrawSceneSprite(new Rect(Mathf.SmoothStep(104,26,elapsed/.85f), Mathf.SmoothStep(458,557,elapsed/.85f),150,126),cameraArt);
+                DrawQuest("Семейное фото",new[]{ elapsed<1 ? "Надя ставит таймер…" : "Улыбаемся!   "+Mathf.CeilToInt(4-elapsed) });
+                return;
+            }
+            if (!snapped) { snapped=true; PlaySound(shutter); }
+            float reveal = Mathf.SmoothStep(0, 1, (elapsed-4) / 1.6f);
             var paper = new Rect(333, 35, 934, 694);
             var image = new Rect(357, 59, 886, 591);
             Matrix4x4 old = TurnDrawingAt(paper.center, -1.6f);
@@ -481,6 +511,7 @@ namespace VseNaSvoihMestah
             if (reveal < 1) Fill(image, new Color(.21f, .16f, .18f, 1 - reveal));
             Text(new Rect(346, 654, 908, 65), "Мой день рождения. Наконец-то все в кадре.", button, DeskInk);
             GUI.matrix = old;
+            if(elapsed<4.3f) Fill(Stage,new Color(1,.96f,.86f,1-(elapsed-4)/.3f));
             DrawDeskButton(ExitPhoto, "Сыграть снова", Pointer());
         }
 
@@ -560,7 +591,8 @@ namespace VseNaSvoihMestah
             else
                 Fill(Stage, Panel);
             Vector2 pointer = Pointer();
-            DrawFixtures(spot, pointer, true);
+            // The new cupboard and refrigerator backgrounds already include the doors and shelves.
+            if (spot == Spot.Drawer) DrawFixtures(spot, pointer, true);
             if (spot == Spot.Drawer && kitchenPhase == KitchenPhase.StorePot)
             {
                 bool over = PotInDrawer.Contains(pointer);
@@ -632,6 +664,8 @@ namespace VseNaSvoihMestah
 
         private Rect SpriteUv(Texture2D texture)
         {
+            // The ticket has large transparent margins above and below the printed stock.
+            if (texture != null && texture == ticketArt) return new Rect(.05f, .26f, .93f, .52f);
             if (spriteFrames != null)
             {
                 foreach (SpriteFrame frame in spriteFrames)
@@ -887,8 +921,8 @@ namespace VseNaSvoihMestah
 
         private void DrawNotice()
         {
-            bool walkingScene = view == View.Side && !openCabinet.HasValue;
-            var area = walkingScene ? new Rect(404, 21, 792, 120) : new Rect(328, 678, 944, 120);
+            bool placeAbove = view == View.Case || view == View.Snapshot || (view == View.Side && !openCabinet.HasValue);
+            var area = placeAbove ? new Rect(404, 21, 792, 120) : new Rect(328, 678, 944, 120);
             DrawQuestPaper(area);
             Text(new Rect(area.x + 52, area.y + 26, area.width - 104, area.height - 52), notice, button, Ink);
         }
@@ -897,7 +931,7 @@ namespace VseNaSvoihMestah
         {
             DialogueLine line = dialogue[dialogueIndex];
             DrawQuestPaper(new Rect(59, 641, 1482, 231));
-            Text(new Rect(128, 672, 870, 38), line.Speaker, buttonLeft, new Color(0.48f, 0.17f, 0.09f));
+            Text(new Rect(128, 672, 870, 38), line.Speaker, buttonLeft, StoryPaper.Rust);
             Text(new Rect(128, 711, 1070, 130), line.Text, body, Ink);
             DrawButton(ContinueArea, "Далее");
             StoryPaper.Label(new Rect(ContinueArea.x, 799, ContinueArea.width, 34), "Пробел / Enter", small, Ink, TextAnchor.MiddleCenter);
