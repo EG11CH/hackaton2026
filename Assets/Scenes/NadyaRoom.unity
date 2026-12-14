@@ -57,7 +57,7 @@ MonoBehaviour:
   youngNadya: {fileID: 0}
   grandmother: {fileID: 0}
   letterSprite: {fileID: 2800000, guid: fbcaf5c57a5ffb7b3e08e6a7a5380a97, type: 3}
-  letterInHands: {fileID: 2800000, guid: 68e4ac6efbb8407db5c9906de419eb8c, type: 3}
+  letterInHands: {fileID: 2800000, guid: 2ec9a7ff50f86ab6b4eb34373e00246f, type: 3}
   preparationBackground: {fileID: 0}
   mealIllustration: {fileID: 2800000, guid: c8616a5ba6a2473ea99cbcc1511c1090, type: 3}
   interfaceFont: {fileID: 12800000, guid: 90516f80aa2306981ea5a816089a8822, type: 3}
@@ -84,6 +84,10 @@ MonoBehaviour:
   photosArt: {fileID: 2800000, guid: 29f4e683d47156fda68e526b1b869248, type: 3}
   filmArt: {fileID: 2800000, guid: 4e3277bd460654cbae2a8391b6ba75e8, type: 3}
   ticketArt: {fileID: 2800000, guid: bf18ba3c4d2153cd8e6bfdeaaff930e4, type: 3}
+  albumWorks:
+  - {fileID: 2800000, guid: 774a3a2c9f8bbb2498dc79004af8cbc2, type: 3}
+  - {fileID: 2800000, guid: de822f19e5fadb94ea0be559f32a999d, type: 3}
+  - {fileID: 2800000, guid: 196c944ce7058ae4a9ae1572b9e11766, type: 3}
   boardDrawing: {fileID: 2800000, guid: 196c944ce7058ae4a9ae1572b9e11766, type: 3}
   dresserArt: {fileID: 2800000, guid: 56c602d529394890a6262446e7b8c818, type: 3}
   sisters: {fileID: 2800000, guid: bab87a90a76c533eb6d91da07b4c3e5c, type: 3}

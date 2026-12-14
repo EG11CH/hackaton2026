@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     // Both arrangements share a tempo and loop length. Keep their playheads aligned
     // while scenes change so the melody continues through the transition.

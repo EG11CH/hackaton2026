@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 #endif
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     [DisallowMultipleComponent]
     public sealed partial class NadyaStory : MonoBehaviour
@@ -136,7 +136,7 @@ namespace VseNaSvoihMestah
         {
             view = View.Prologue;
             Say(() => ChangeMemory(() => view = View.Side),
-                new DialogueLine("Лена", "Надюш, давай сфотографируемся все вместе, пока бабушка не задула свечи!"),
+                new DialogueLine("Лена", "Надюш, давай сфотографируемся все вместе, пока свечи не догорели!"),
                 new DialogueLine("Мама", "Надя, сходишь за фотоаппаратом? Он где-то в твоей комнате. И фотобумагу захвати."),
                 new DialogueLine("Надя", "Хорошо, сейчас схожу. Только дождитесь меня!"));
         }
@@ -156,10 +156,7 @@ namespace VseNaSvoihMestah
 
         private void Awake()
         {
-            var shotek = Resources.Load<Font>("Shotek");
-            if (shotek == null && System.Array.IndexOf(Font.GetOSInstalledFontNames(), "Shotek") >= 0)
-                shotek = Font.CreateDynamicFontFromOSFont("Shotek", 24);
-            if (shotek != null && shotek.HasCharacter('Я')) interfaceFont = shotek;
+            interfaceFont = StoryPaper.InterfaceFont(interfaceFont);
 
             playerX = IsBedroom && progress.GrandmaHint ? 980 : 335;
             if (Camera.main == null && GetComponentInChildren<Camera>() == null)
@@ -213,6 +210,8 @@ namespace VseNaSvoihMestah
             if (transitioning)
                 return;
 
+            if (HandlePause()) return;
+            IdleHint();
             if (HandlePages(Pointer(), ClickPressed(), EscapePressed(), ConfirmPressed())) return;
             if (HasDialogue)
             {
@@ -253,8 +252,10 @@ namespace VseNaSvoihMestah
                     UpdateMakeup(pointer);
                     break;
                 case View.DemoEnd:
-                    if (ClickPressed() && ExitPhoto.Contains(pointer))
+                    if (snapped && ClickPressed() && ExitPhoto.Contains(pointer))
                     {
+                        PlayerPrefs.DeleteKey(SaveKey);
+                        PlayerPrefs.Save();
                         ResetMemory();
                         SwitchScene(BedroomScene);
                     }

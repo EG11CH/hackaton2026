@@ -1,4 +1,4 @@
-# Всё на своих местах
+# С ними я дома
 
 Версия GitHub рассчитана на Unity 6000.7.0f1. Локальная версия для Mac проверена на Unity 6000.6.7f1 с пакетами Audio и IMGUI. Проект открывается из папки с Assets, Packages и ProjectSettings. В Unity Hub выберите Add project from disk, затем в редакторе откройте Assets/Scenes/NadyaRoom.unity и нажмите Play. Рекомендуемое соотношение сторон окна — 16:9.
 
@@ -23,7 +23,7 @@
 | Эпизод | Что поменялось и где продолжать работу |
 | --- | --- |
 | Комната | В [Atmosphere](Assets/Scripts/NadyaStory.Atmosphere.cs) обновлены движение шторы и пылинок, добавлен меняющийся свет из окна. Эффекты отключаются настройкой уменьшенного движения. |
-| Кухня | [Frying](Assets/Scripts/NadyaStory.Frying.cs) задаёт запас в 16 порций. После шестого подгоревшего драника [бабушка](Assets/Scripts/NadyaStory.GrandmaFrying.cs) заканчивает жарку. Если подгорело меньше шести, Надя использует всю смесь и подаёт удавшиеся драники. Подсказка при усталости находится в [Grating](Assets/Scripts/NadyaStory.Grating.cs), реплика за столом — в [Recipe](Assets/Scripts/NadyaStory.Recipe.cs). |
+| Кухня | [Frying](Assets/Scripts/NadyaStory.Frying.cs) задаёт запас в 16 порций. Драник может подгореть с обеих сторон. После появления команды «Переверни» или «Сними» есть семь секунд на действие. После шестого подгоревшего драника [бабушка](Assets/Scripts/NadyaStory.GrandmaFrying.cs) заканчивает жарку. Если подгорело меньше шести, Надя использует всю смесь и подаёт удавшиеся драники. Подсказка при усталости находится в [Grating](Assets/Scripts/NadyaStory.Grating.cs), реплика за столом — в [Recipe](Assets/Scripts/NadyaStory.Recipe.cs). |
 | Макияж | В [Makeup](Assets/Scripts/NadyaStory.Makeup.cs) метод `NextBase` задаёт порядок «тон → консилер → румяна». Остальные четыре средства можно наносить в любом порядке. Для консилера и румян форма мазка, подсветка и зона клика используют одну кривую `StrokeBand`. |
 | Свидание | [Outfit](Assets/Scripts/NadyaStory.Outfit.cs) отвечает за примерку в полный рост, застёжку броши и три ответа Артёму. В `DateLooks.png` девять сочетаний одежды, в `DateOutfit.png` отдельные вещи и броши. Подпись в [альбоме](Assets/Scripts/NadyaStory.Album.cs) зависит от ответа. |
 | Поступление | В [AdmissionStory](Assets/Scripts/AdmissionStory.cs) кисть закрашивает эскиз вдоль движения мыши. Повторный мазок по закрашенным пикселям не увеличивает прогресс. Порог готовности `PaintGoal` равен 82%. У `StillColor`, `StreetColor` и `HouseColor` оставьте включённым Read/Write. Выборы `PickedWork` и `ChosenArgument` меняют реплики и заметки на обороте. |
@@ -57,7 +57,7 @@
 
 В Unity откройте File → Build Profiles и проверьте, что в списке сцен включены `NadyaRoom`, `GrandmaKitchen` и `AdmissionMemory` в этом порядке. Для запуска на Windows соберите профиль Windows x86-64 в папку `Builds/Windows` и передавайте всю папку сборки вместе с исполняемым файлом.
 
-В Unity 6000.7.0f1 прошли **239 проверок** из [VerifyUnited.cs](Assets/Editor/VerifyUnited.cs). [Команда запуска](AGENTS.md#проверка-изменений) приведена в AGENTS.md. Часть состояний тест задаёт напрямую. Для сборки под Windows x86-64 с предварительной проверкой замените `VerifyUnited.Run` в этой команде на `BuildUnited.Run`. Результат появится в папке `Windows-United` рядом с папкой проекта. После сборки проверьте изображение, звук и прохождение вручную.
+В Unity 6000.7.0f1 прошли **239 проверок** из [VerifyUnited.cs](Assets/Editor/VerifyUnited.cs). [Команда запуска](AGENTS.md#проверка-изменений) приведена в AGENTS.md. Часть состояний тест задаёт напрямую. Для сборки под Windows x86-64 с предварительной проверкой замените `VerifyUnited.Run` в этой команде на `BuildUnited.Run`. Файл «С ними я дома.exe» появится в папке `Windows-United` рядом с папкой проекта. После сборки проверьте изображение, звук и прохождение вручную.
 
 ## Материалы
 

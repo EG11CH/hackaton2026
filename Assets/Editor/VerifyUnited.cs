@@ -4,7 +4,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using VseNaSvoihMestah;
+using SNimiYaDoma;
 
 public static class VerifyUnited
 {
@@ -34,9 +34,19 @@ public static class VerifyUnited
     static Rect RectCall(string name, int order) => (Rect)Call(null, name, order);
     static bool Held(NadyaStory story) => (bool)Get(story, "holdingTool");
 
+    static bool OriginalPose(Texture2D pose)
+    {
+        if (pose == null) return false;
+        var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(pose));
+        importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+        Debug.Log($"{pose.name} source {width}x{height}, imported {pose.width}x{pose.height}");
+        return width == 2560 && height == 1440 && pose.width * 9 == pose.height * 16;
+    }
+
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run the scene checks in batch mode.");
+        Check(PlayerSettings.productName == "С ними я дома", "game title");
         foreach(string scene in new[]{"NadyaRoom","GrandmaKitchen",(string)Get(null,"AdmissionScene")})
             Check(Array.Exists(EditorBuildSettings.scenes, entry => entry.enabled && entry.path=="Assets/Scenes/"+scene+".unity"),"build scene "+scene);
         Call(null, "ResetMemory");
@@ -47,7 +57,7 @@ public static class VerifyUnited
         Call(story, "LoadWalkFrames");
         var frames = (Texture2D[])Get(story, "walkFrames");
         Check(frames != null && frames.Length == 4 && Array.TrueForAll(frames,
-            frame => frame != null && frame.width == 384 && frame.height == 680), "walk canvases imported");
+            OriginalPose), "walk canvases imported");
         for (int i = 0; i <= 4; i++)
         {
             Call(story, "Footstep", i < 2 ? 1f : -1f, i / 10.0);
@@ -252,10 +262,10 @@ public static class VerifyUnited
         CameraPuzzle(story);
         story=Open("GrandmaKitchen");
         Check(((Array)Get(story,"fixtures")).Length>10,"kitchen fixtures");
-        foreach (var name in new[]{"ChildWalk","CarryStool"})
+        foreach (var name in new[]{"Child00","Child03","Child06","Child09","ChildIdle"})
         {
-            var poses=Resources.Load<Texture2D>("Story/"+name);
-            Check(poses!=null && poses.width==1296 && poses.height==1360,name+" aligned six-pose sheet");
+            var pose=Resources.Load<Texture2D>("NadyaWalk/"+name);
+            Check(OriginalPose(pose),name+" original animation canvas");
         }
         foreach(var pair in new[]{(100f,"Window"),(350f,"Buffet"),(605f,"Sink"),(820f,"Table"),(1020f,"Stove")})
             Check(Call(story,"PlaceFor",pair.Item1).ToString()==pair.Item2,"stool destination "+pair.Item2);
@@ -272,7 +282,14 @@ public static class VerifyUnited
         Call(story,"Grate",new Vector2(510,330),true,.016f);
         Call(story,"Grate",new Vector2(510,670),true,.016f);
         Call(story,"Grate",new Vector2(510,330),true,.016f);
-        Check((int)Get(story,"gratedCount")>=1,"quick strokes grate instead of stalling");
+        for(int i=0;i<20 && (float)Get(story,"resting")==0;i++)
+            Call(story,"Grate",new Vector2(510,i%2==0?670:330),true,.06f);
+        Check((float)Get(story,"resting")>0 && (int)Get(story,"gratedCount")<4,"rapid strokes need rest");
+        Call(story,"Grate",Vector2.zero,false,2f);
+        for(int i=0;i<30 && (int)Get(story,"gratedCount")<4;i++)
+            Call(story,"Grate",new Vector2(510,i%2==0?330:670),true,.55f);
+        Check((int)Get(story,"gratedCount")==4,"steady strokes finish");
+        Set(story,"view",Kind("View","Side"));
         Set(story,"kitchenPhase",Kind("KitchenPhase","ClearStove"));
         Call(story,"InteractStove",Kind("Spot","Stove"));
         Check(Get(story,"kitchenPhase").ToString()=="ClearStove","cannot reach pot from floor");
@@ -351,12 +368,16 @@ public static class VerifyUnited
                 Set(story,"tool",Kind("Tool","Turner"));
                 if (i<errors)
                 {
-                    if (i==0)
+
+                    if ((i & 1) == 0)
                     {
                         Call(story,"TickPan",4.7f);
                         Call(story,"UsePan",point);
+                        Call(story,"TickPan",10.5f);
+                        Check((int)Get(story,"burntCount")==i,"second side within serving window");
+                        Call(story,"TickPan",.2f);
                     }
-                    Call(story,"TickPan",12f);
+                    else Call(story,"TickPan",12f);
                     Call(story,"TickPan",1f);
                     Check((int)Get(story,"burntCount")==i+1, "burn counted once");
                     if (i==5) break;
@@ -366,9 +387,11 @@ public static class VerifyUnited
                 {
                     Call(story,"TickPan",4.7f);
                     Call(story,"UsePan",point);
-                    Call(story,"TickPan",3.8f);
+                    Call(story,"TickPan",4f);
+                    Check((int)Get(story,"burntCount")==errors,"second side ready");
                     Call(story,"UsePan",point);
-                    Call(story,"TickPan",10f);
+                    Call(story,"TickPan",12f);
+                    Check((int)Get(story,"burntCount")==errors,"safe on turner");
                     Call(story,"Plate");
                 }
             }
@@ -393,13 +416,15 @@ public static class VerifyUnited
         Check(mom!=null && (string)mt.GetField("returnSceneName",Flags).GetValue(mom)=="NadyaRoom","admission returns");
         foreach(string name in new[]{"desk","momRoom","momArt","nadyaArt","houseColor","houseSketch","streetColor","streetSketch","stillColor","stillSketch","folderClosedArt","paletteArt","brushJarArt"})
            Check(mt.GetField(name,Flags).GetValue(mom) is Texture2D,name);
+        foreach (string key in new[]{"StillStudy","StreetStudy","HouseStudy"})
+            Check(Resources.Load<Texture2D>(key) != null, "reverse sketch " + key);
         VerifyBrush(mom);
         for (int i=0;i<6;i++)
             foreach (string part in new[]{"Cup","Lid","Doll"})
                 Check(Resources.Load<Texture2D>("Story/"+part+i) != null,"nesting doll "+part+i);
         foreach (string key in new[]{"Groceries","Brooch0","Brooch1","Brooch2","MotherPortrait","DaughterPortrait"})
             Check(Resources.Load<Texture2D>("Story/"+key)!=null,"illustration "+key);
-        foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "NadyaIdle", "EggTray", "DatePortraits"})
+        foreach (string key in new[] {"Nervous", "AtMirror", "Birthday", "Doorway", "MirrorRim", "PanHook", "EggTray", "DatePortraits"})
             Check(Resources.Load<Texture2D>("Story/" + key) != null, "story texture " + key);
         mt.GetMethod("ConfigurePhase",Flags).Invoke(mom,new object[]{Enum.Parse(mt.GetNestedType("Phase",Flags),"MomRoom")});
         foreach (string activity in new[] {"Phone","Calculator","Brochures"})
@@ -434,6 +459,10 @@ public static class VerifyUnited
         Check(!Flag("MotherEntered"),"film alone does not end game");
         Call(story,"StartSnapshot");
         Dialogue(story,2);
+        Call(story,"CloseMemory");
+        Check(!Flag("LenaHint") && Get(story,"view").ToString()=="Snapshot","cannot skip ticket");
+        Call(story,"ClickMemory",Hit(story,"TicketOnTable","ticketArt"));
+        Call(story,"CloseMemory");
         Call(story,"CloseMemory");
         CameraPuzzle(story);
         Check(Flag("MotherEntered") && Get(story,"afterDialogue")!=null,"film first starts mother");

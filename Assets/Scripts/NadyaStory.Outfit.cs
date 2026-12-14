@@ -1,9 +1,10 @@
 using UnityEngine;
 
-namespace VseNaSvoihMestah
+namespace SNimiYaDoma
 {
     public sealed partial class NadyaStory
     {
+        [System.Serializable]
         private sealed class DateOutfit
         {
             public int Top = -1, Bottom = -1, Pin = -1, Place = -1;
@@ -20,8 +21,8 @@ namespace VseNaSvoihMestah
         private static readonly Rect MirrorPane = new Rect(158, 102, 440, 704);
         private static readonly Rect Ensemble = new Rect(187, 124, 382, 652);
         private static readonly Rect OutfitDone = new Rect(1190, 738, 272, 64);
-        private static readonly Rect PinStart = new Rect(764, 757, 62, 62);
-        private static readonly Rect PinEnd = new Rect(1062, 757, 62, 62);
+        private static readonly Rect PinStart = new Rect(764, 741, 62, 62);
+        private static readonly Rect PinEnd = new Rect(1062, 741, 62, 62);
         private static readonly string[] WardrobeNames = {
             "Блузка с вышивкой", "Мягкий кардиган", "Тельняшка",
             "Джинсовая юбка", "Голубые джинсы", "Юбка в цветочек",
@@ -243,21 +244,21 @@ namespace VseNaSvoihMestah
             }
             if (outfit.Place >= 0 && !outfit.Fastened)
             {
-                Text(new Rect(725, 710, 440, 42), closingPin ? "Отпусти у замочка" : "Зажми бусинку и веди вправо", button, DeskInk);
+                Text(new Rect(725, 698, 440, 42), closingPin ? "Отпусти у замочка" : "Зажми бусинку и веди вправо", button, DeskInk);
                 float pinX = closingPin ? Mathf.Clamp(p.x, PinStart.center.x, PinEnd.center.x) : PinStart.center.x;
-                Fill(new Rect(793, 783, 300, 10), new Color(.53f,.31f,.10f));
-                Fill(new Rect(793, 784, 300, 3), Honey);
+                Fill(new Rect(793, 767, 300, 10), new Color(.53f,.31f,.10f));
+                Fill(new Rect(793, 768, 300, 3), Honey);
                 Ellipse(PinStart, DeskInk);
                 Ellipse(ResizeAtCenter(PinStart,.7f,.7f), DeskPaper);
                 for (int i = 0; i < 3; i++)
-                    Text(new Rect(855 + 60 * i, 745, 56, 35), "→", button, DeskInk);
+                    Text(new Rect(855 + 60 * i, 729, 56, 35), "→", button, DeskInk);
                 Ellipse(PinEnd, DeskInk);
                 Ellipse(ResizeAtCenter(PinEnd,.78f,.78f), Honey);
-                Fill(new Rect(1077,781,31,14), DeskInk);
-                Rect bead = new Rect(pinX - 23, 765, 46, 46);
+                Fill(new Rect(1077,765,31,14), DeskInk);
+                Rect bead = new Rect(pinX - 23, 749, 46, 46);
                 Ellipse(bead, new Color(.49f,.23f,.06f));
                 Ellipse(ResizeAtCenter(bead,.85f,.85f), new Color(.99f,.64f,.16f));
-                Ellipse(new Rect(pinX - 12, 773, 14, 11), Cream);
+                Ellipse(new Rect(pinX - 12, 757, 14, 11), Cream);
             }
             else
                 Text(new Rect(726,738,456,64), outfit.Ready ? "Брошка застёгнута" : "Нажми на вещь для примерки", button, DeskInk);
