@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -456,15 +456,15 @@ namespace SNimiYaDoma
         {
             switch (item)
             {
-                case Item.Bowl: return new Rect(679, 165, 235, 150);
-                case Item.Grater: return new Rect(716, 358, 158, 191);
+                case Item.Bowl: return new Rect(659, 183, 259, 150);
+                case Item.Grater: return new Rect(742, 390, 172, 238);
                 case Item.Potato: return new Rect(372, 288, 180, 125);
                 case Item.Potato2: return new Rect(505, 445, 178, 126);
                 case Item.Potato3: return new Rect(732, 392, 156, 117);
                 case Item.Onion: return new Rect(1025, 350, 144, 158);
                 case Item.Egg: return new Rect(642, 181, 172, 108);
-                case Item.Flour: return new Rect(480, 451, 174, 216);
-                default: return new Rect(918, 511, 142, 156);
+                case Item.Flour: return new Rect(480, 469, 174, 216);
+                default: return new Rect(918, 529, 142, 156);
             }
         }
 

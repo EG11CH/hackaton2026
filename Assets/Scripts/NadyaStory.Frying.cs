@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -12,7 +12,7 @@ namespace SNimiYaDoma
         private int quickFlips;
         private bool warnedEarly;
         private const float BrownAfter = 4.5f;
-        private const float ReadyWindow = 7f;
+        private const float FlipWindow = 7f;
         private const float SecondSideTime = 3.6f;
         private readonly PancakeStage[] pancakes = new PancakeStage[FryPositions.Length];
         private readonly float[] cooking = new float[FryPositions.Length];
@@ -45,9 +45,7 @@ namespace SNimiYaDoma
                 if (i == onTurner || pancakes[i] == PancakeStage.Empty || pancakes[i] == PancakeStage.Burnt) continue;
                 cooking[i] += dt;
                 float readyAt = pancakes[i] == PancakeStage.FirstSide ? BrownAfter : SecondSideTime;
-                if (cooking[i] >= readyAt && cooking[i]-dt < readyAt && cooking[i] <= readyAt+ReadyWindow)
-                    RingBell(pancakes[i] == PancakeStage.SecondSide);
-                if (cooking[i] <= readyAt + ReadyWindow) continue;
+                if (cooking[i] <= readyAt + FlipWindow) continue;
                 pancakes[i] = PancakeStage.Burnt;
                 burntCount++;
                 if (burntCount == BurnLimit)
@@ -55,7 +53,7 @@ namespace SNimiYaDoma
                     draggingTool = false;
                     if (tool == Tool.Loaded) portions++;
                     tool = Tool.None;
-                    Say(StartGrandma, new DialogueLine("Бабушка", "Надюш, давай я сама, а ты посмотришь. Следи за обеими сторонами, чтобы драники не подгорели."));
+                    Say(StartGrandma, new DialogueLine("Бабушка", "Надюш, давай я сама, а ты посмотришь. Видишь, края уже золотистые? Пора переворачивать."));
                     return;
                 }
                 ShowNotice("Бабушка: Ничего, сними подгоревший лопаткой.");
@@ -226,8 +224,6 @@ namespace SNimiYaDoma
             if (onTurner >= 0) return "Положи драник на тарелку.";
             if (System.Array.IndexOf(pancakes, PancakeStage.Burnt) >= 0) return "Сними подгоревший драник лопаткой.";
             if (tool == Tool.Loaded) return "Выложи на свободное место.";
-            if (PanCount > 0 && System.Array.IndexOf(pancakes, PancakeStage.FirstSide) < 0)
-                return "Сними драник, пока полоска не исчезла.";
             if (PanCount == Capacity || portions == 0) return "Лопаткой переверни, затем сними на тарелку.";
             if (plated == 0 && PanCount == 0) return "Сначала один драник. Зачерпни смесь ложкой.";
             if (tool == Tool.Turner && PanCount == 0) return "Возьми ложку для новой порции.";
@@ -284,11 +280,11 @@ namespace SNimiYaDoma
                 GUI.color = old;
                 if (demo) continue;
                 Rect label = new Rect(area.center.x - 65, area.center.y + (i < 2 ? -92 : 51), 130, 37);
-                DrawQuestPaper(label);
-                Text(label, burnt ? "Сгорел" : !ready ? "Жарится" : first ? "Переверни" : "Сними", fryingLabel, ready ? StoryPaper.Rust : StoryPaper.Ink);
-                float left = ready ? 1 - (cooking[i] - (first ? BrownAfter : SecondSideTime)) / ReadyWindow
+                Fill(label, Panel);
+                Text(label, burnt ? "Сгорел" : !ready ? "Жарится" : first ? "Переверни" : "Сними", fryingLabel, ready ? Honey : Cream);
+                float left = ready ? 1 - (cooking[i] - (first ? BrownAfter : SecondSideTime)) / FlipWindow
                                    : cooking[i] / (first ? BrownAfter : SecondSideTime);
-                if (!burnt) Fill(new Rect(label.x, label.yMax, label.width * Mathf.Clamp01(left), 6), ready ? (left < .32f ? StoryPaper.Rust : Honey) : Sage);
+                if (!burnt) Fill(new Rect(label.x, label.yMax, label.width * Mathf.Clamp01(left), 6), ready ? Honey : Sage);
             }
             if (demo) return;
             if (draggedIngredient == Item.Oil) DrawSceneSprite(new Rect(p.x - 40, p.y - 64, 80, 128), oilArt);
@@ -301,7 +297,7 @@ namespace SNimiYaDoma
                 if (tool == Tool.Loaded) GUI.DrawTexture(new Rect(p.x - 16, p.y - 15, 34, 41), batter);
                 if (onTurner >= 0) DrawSceneSprite(new Rect(p.x - 57, p.y - 49, 125, 98), friedPancake);
             }
-            DrawQuest("Готово " + plated + " · Смеси " + portions, new[] { FryHint() });
+            DrawQuest("На тарелке " + plated + "/" + Goal, new[] { FryHint() });
             DrawQuestPaper(new Rect(24, 178, 365, 87));
             Text(new Rect(58, 201, 294, 36), "Подгорело " + burntCount + " из " + BurnLimit, small, Ink);
         }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -199,12 +199,8 @@ namespace SNimiYaDoma
         {
             if (makeupStep == MakeupStep.Outfit)
             {
-                if (ClickPressed()) ClickOutfit(pointer);
-                if (closingPin && MouseReleased())
-                {
-                    if (PinEnd.Contains(pointer)) ClickOutfit(pointer);
-                    else closingPin = false;
-                }
+                if (ClickPressed() || (closingPin && MouseReleased() && PinEnd.Contains(pointer)))
+                    ClickOutfit(pointer);
                 return;
             }
             int hoveredTool = makeupStep == MakeupStep.Apply && !referencePreview ? ToolAt(pointer) : -1;
@@ -1354,7 +1350,7 @@ namespace SNimiYaDoma
                 if (printProgress.y < 1)
                     Text(new Rect(595, 812, 410, 47), "Снимок проявляется", button, Cream);
             }
-            if (!paused) AdvancePhoto(Time.frameCount, Time.unscaledDeltaTime);
+            AdvancePhoto(Time.frameCount, Time.unscaledDeltaTime);
         }
 
         private void DrawPhotoReview()

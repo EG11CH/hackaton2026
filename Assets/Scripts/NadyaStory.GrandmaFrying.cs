@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {

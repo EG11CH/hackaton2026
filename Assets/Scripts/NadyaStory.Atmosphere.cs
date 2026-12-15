@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -82,7 +82,7 @@ namespace SNimiYaDoma
             if (index >= lastStep && lastStep >= 0) index++;
             lastStep = index;
             float gain = (rightFoot ? 0.96f : 1f) * (0.90f + 0.10f * (float)footRandom.NextDouble());
-            // The bedroom runner ends just before the floor by the window.
+            // The bedroom runner ends just before the sunlit floor by the window.
             float fabric = IsBedroom ? 1f - Mathf.SmoothStep(0,1,(playerX - 1150f)/76f) : 0;
             if (rug[index] == null) fabric = 0;
             if (fabric > 0) sounds.PlayOneShot(rug[index], gain * Mathf.Sqrt(fabric));
@@ -122,23 +122,6 @@ namespace SNimiYaDoma
         {
             transitioning = true;
             memoryFocus = FindArea(id).center;
-            float dx = playerX - memoryFocus.x;
-            if (Mathf.Abs(dx) < 138)
-            {
-                float start = playerX;
-                float end = memoryFocus.x + (dx > 0 ? 138 : -138);
-                facingLeft = end < start;
-                for (float t = 0; t < .3f; t += Time.unscaledDeltaTime)
-                {
-                    playerX = Mathf.SmoothStep(start, end, t / .3f);
-                    moving = true;
-                    walkFrame = (int)(t * WalkFps);
-                    yield return null;
-                }
-                playerX = end;
-                moving = false;
-                facingLeft = end > memoryFocus.x;
-            }
             const float length = 0.73f;
             for (float t = 0; t < length; t += Time.unscaledDeltaTime)
             {
@@ -161,12 +144,7 @@ namespace SNimiYaDoma
             origin.y = Mathf.Clamp(origin.y, Height * (1 - scale), 0);
             GUI.matrix = old * Matrix4x4.TRS(origin,Quaternion.identity,new Vector3(scale,scale,1));
             DrawSideView();
-            GUI.matrix = old;
-            Fill(Stage,new Color(0.08f,0.052f,0.034f,Mathf.SmoothStep(0,1,(memoryZoom-.65f)/.35f)));
-        }
-
-        private void SoftenBackground()
-        {
+            // Soft focus from offset samples of the room, anchored at the selected object.
             if (roomBackground != null)
             {
                 Color saved = GUI.color;
@@ -179,7 +157,8 @@ namespace SNimiYaDoma
                 }
                 GUI.color = saved;
             }
-
+            GUI.matrix = old;
+            Fill(Stage,new Color(0.08f,0.052f,0.034f,Mathf.SmoothStep(0,1,(memoryZoom-.32f)/.68f)));
         }
 
         private Texture2D windowGlow;
@@ -224,9 +203,9 @@ namespace SNimiYaDoma
             if (IsBedroom)
             {
                 if (windowGlow == null) windowGlow = CreateWindowGlow();
-                float moonlight = .045f + .009f * Mathf.Sin(time * .57f);
+                float sun = .12f + .043f * Mathf.Sin(time * .57f) + .02f * Mathf.Sin(time * .96f);
                 DrawTintedLayer(new Rect(869 + 11 * Mathf.Sin(time * .42f), 55, 775, 838),
-                    windowGlow, new Color(.47f, .59f, 1f, moonlight));
+                    windowGlow, new Color(1, .84f, .52f, sun));
             }
             for (int i = 0; i < 28; i++)
             {

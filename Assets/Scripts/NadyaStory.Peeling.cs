@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
         [SerializeField] private Shader potatoShader;
         private static readonly Rect PotatoView = new Rect(449, 88, 702, 702);
-        private static readonly Rect PeelBack = new Rect(60,765,240,70);
         private static readonly Rect PeelFinish = new Rect(1190, 765, 350, 70);
         private readonly Dictionary<Item, PeelSurface> skins = new Dictionary<Item, PeelSurface>();
         private Item peeling;
@@ -139,13 +138,6 @@ namespace SNimiYaDoma
 
         private void UpdatePeeling(Vector2 pointer)
         {
-            if (BackPressed() || ClickPressed() && PeelBack.Contains(pointer))
-            {
-                scraping = rotating = false;
-                potatoCamera.enabled = false;
-                view = View.Preparation;
-                return;
-            }
             if (ClickPressed() && PeelFinish.Contains(pointer))
             {
                 FinishPeeling();
@@ -200,8 +192,7 @@ namespace SNimiYaDoma
             GUI.DrawTexture(PotatoView, potatoTarget);
             DrawQuest("Картошка " + (System.Array.IndexOf(Vegetables, peeling) + 1) + " · " + skins[peeling].Percent + "%",
                 new[] { "Чисти левой кнопкой. Вращай правой или двумя пальцами на трекпаде." });
-            DrawButton(PeelBack,"Назад");
-            if (skins[peeling].Percent >= 90) DrawButton(PeelFinish, "Положить на доску");
+            DrawButton(PeelFinish, "Положить на доску");
             Vector2 mouse = Pointer();
             if (!HasDialogue && PotatoView.Contains(mouse) && !rotating)
                 DrawSceneSprite(new Rect(mouse.x - 115, mouse.y - 32, 155, 110), peelerArt);

@@ -1,33 +1,12 @@
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     // Both story controllers paint in the same 1600 x 900 coordinate system.
     internal static class StoryPaper
     {
         public static readonly Color Ink = new Color(.22f,.115f,.055f);
         private static readonly Color Disabled = new Color(.35f,.25f,.18f);
-
-        public static readonly Color Rust = new Color(.48f, .17f, .09f);
-        public static readonly Rect Resume = new Rect(598,460,404,76);
-        public static Font InterfaceFont(Font fallback)
-        {
-            var shotek = Resources.Load<Font>("Shotek");
-            if (shotek == null && System.Array.IndexOf(Font.GetOSInstalledFontNames(), "Shotek") >= 0)
-                shotek = Font.CreateDynamicFontFromOSFont("Shotek", 24);
-            return shotek != null && shotek.HasCharacter('Я') ? shotek : fallback;
-        }
-
-        public static void Pause(Texture2D paper, GUIStyle text, Vector2 pointer)
-        {
-            Color old = GUI.color;
-            GUI.color = new Color(.1f,.05f,.02f,.72f);
-            GUI.DrawTexture(new Rect(0,0,1600,900), Texture2D.whiteTexture);
-            GUI.color = old;
-            Panel(new Rect(494,300,612,290),paper);
-            Label(new Rect(540,340,520,90),"Пауза",text,Ink,TextAnchor.MiddleCenter);
-            Button(Resume,paper,"Продолжить · Esc",text,Resume.Contains(pointer));
-        }
 
         public static void Panel(Rect r, Texture2D texture)
         {

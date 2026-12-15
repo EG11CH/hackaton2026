@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 #endif
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     [DisallowMultipleComponent]
     public sealed class AdmissionStory : MonoBehaviour
@@ -239,9 +239,9 @@ namespace SNimiYaDoma
         private static readonly string[,] ProgramFacts =
         {
             {
-                "Наличие места в общежитии нужно уточнить",
+                "Места в общежитии нужно уточнить",
                 "Ноутбук, планшет и программы нужно заложить отдельно",
-                "Проекты с партнёрами"
+                "Проекты с партнёрами мастерской"
             },
             {
                 "В карточке указан порядок получения комнаты",
@@ -276,11 +276,7 @@ namespace SNimiYaDoma
         private bool programsDialogueShown;
 
         private static readonly Rect DetailPanelRect = new Rect(410, 190, 380, 539);
-        private Rect ProgramSheetRect => selectedProgram < 0
-            ? new Rect(512, 132, 900, 640)
-            : new Rect(807, 147, 770, 547);
-        private static readonly Rect ChoiceSheet = new Rect(390, 18, 820, 583);
-        private static readonly Rect SheetTab = new Rect(37, 326, 350, 78);
+        private static readonly Rect ProgramSheetRect = new Rect(825, 166, 722, 513);
         private static readonly Rect AttachButtonRect = new Rect(455f, 640f, 290f, 54f);
         private static readonly Rect[] ArgumentButtonRects =
         {
@@ -290,8 +286,8 @@ namespace SNimiYaDoma
         };
 
         // Phase 3: movable sheet and action gates.
-        private static readonly Rect SheetOverRect = new Rect(335f, 122f, 930f, 661f);
-        private static readonly Rect SheetAsideRect = new Rect(22f, 230f, 380f, 270f);
+        private static readonly Rect SheetOverRect = new Rect(335f, 105f, 930f, 585f);
+        private static readonly Rect SheetAsideRect = new Rect(40f, 190f, 380f, 470f);
         private Rect sheetRect;
         private Rect sheetMoveFrom;
         private Rect sheetMoveTo;
@@ -307,9 +303,9 @@ namespace SNimiYaDoma
         private float otherWorkCardsAlpha = 1f;
         private static readonly Rect[] WorkChoiceCardRects =
         {
-            new Rect(167f, 216f, 360f, 270f),
-            new Rect(620f, 216f, 360f, 270f),
-            new Rect(1073f, 216f, 360f, 270f)
+            new Rect(100f, 265f, 360f, 270f),
+            new Rect(620f, 265f, 360f, 270f),
+            new Rect(1140f, 265f, 360f, 270f)
         };
         private static readonly float[] WorkChoiceAngles = { -3f, 1.5f, 3f };
 
@@ -332,10 +328,10 @@ namespace SNimiYaDoma
             new Rect(385f, 465f, 330f, 200f),
             new Rect(785f, 465f, 330f, 200f)
         };
-        private static readonly Rect MomSeesSheetRect = new Rect(332f, 122f, 936f, 665f);
+        private static readonly Rect MomSeesSheetRect = new Rect(300f, 145f, 1000f, 590f);
         private const float SheetLocalWidth = 760f;
         private const float SheetLocalHeight = 540f;
-        private const float SheetAngle = 0f;
+        private const float SheetAngle = -2f;
         private readonly bool[] designCellsResolved = new bool[2];
         private bool correctionRemarkStarted;
         private bool momSeesNadyaGate;
@@ -386,7 +382,6 @@ namespace SNimiYaDoma
 
         private void Awake()
         {
-            interfaceFont = StoryPaper.InterfaceFont(interfaceFont);
             StoryMusic.SetScene(true);
             if (Camera.main == null && GetComponentInChildren<Camera>(true) == null)
             {
@@ -412,38 +407,8 @@ namespace SNimiYaDoma
             yield return FadeTo(0f);
         }
 
-        private bool paused, readingSheet;
-        private float idle;
-        private static readonly Rect Compare = new Rect(260,647,400,58);
-        private static readonly Rect ReadSheet = new Rect(40,668,350,68);
-        private static bool EscapeDown()
-        {
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-            return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.Escape);
-#endif
-        }
-
         private void Update()
         {
-            if (readingSheet)
-            {
-                if (EscapeDown() || ClickPressed() || ConfirmPressed()) readingSheet=false;
-                return;
-            }
-            if (paused)
-            {
-                if (EscapeDown() || ConfirmPressed() || ClickPressed() && StoryPaper.Resume.Contains(Pointer())) paused=false;
-                return;
-            }
-            if (EscapeDown() && !phaseTransitioning && fade<=.01f)
-            {
-                if (!dialogueVisible && momRoomCalculatorOpen) momRoomCalculatorOpen=false;
-                else if (!dialogueVisible && momRoomProgramOverlayOpen) { momRoomProgramOverlayOpen=false; selectedProgram=-1; }
-                else paused=true;
-                return;
-            }
             float dt = Time.unscaledDeltaTime;
             UpdateNotice(dt);
             UpdateMotion(dt);
@@ -474,23 +439,6 @@ namespace SNimiYaDoma
                 return;
             }
 
-            if (click && ((phase == Phase.MomRoom && momRoomShowSheet && !momRoomProgramOverlayOpen &&
-                           !momRoomCalculatorOpen && ChoiceSheet.Contains(pointer)) ||
-                          (phase == Phase.Argument && SheetIsAside && SheetTab.Contains(pointer))))
-            {
-                readingSheet = true;
-                return;
-            }
-
-            idle = click || held || confirm ? 0 : idle + dt;
-            if (idle > 22)
-            {
-                idle=0;
-                if(gateActive) SetNotice(gateHint);
-                else if(phase==Phase.PaintWorks) SetNotice(WorkReady ? "Надя: Положу рисунок в папку справа." : !brushTaken ? "Надя: Кисти в стакане слева." : !paintLoaded ? "Надя: Наберу краску с палитры справа." : "Надя: Осталось пройтись по белым местам.");
-                else if(phase==Phase.MomRoom && !momRoomCalculatorOpen && !momRoomProgramOverlayOpen && !showArgumentChoices)
-                    SetNotice(!momRoomPhoneDone ? "Мама: Позвоню насчёт общежития." : !momRoomCalculatorDone ? "Мама: Пора подсчитать расходы." : "Мама: Сверюсь с брошюрами справа.");
-            }
             if (gateActive)
             {
                 UpdateGate(pointer, click);
@@ -755,7 +703,7 @@ namespace SNimiYaDoma
 
             if (placedCount >= 3)
             {
-                StartDialogue("Надя", "Это последняя работа для портфоли. Теперь пусть мама посмотрит.", DialogueNext.PaintFinished);
+                StartDialogue("Надя", "Это последняя. Теперь пусть мама посмотрит.", DialogueNext.PaintFinished);
                 return;
             }
 
@@ -979,7 +927,7 @@ namespace SNimiYaDoma
                 StartCoroutine(FadeAndLeave());
         }
 
-        private static readonly Rect FlipButtonRect = new Rect(1362f, 410f, 228f, 66f);
+        private static readonly Rect FlipButtonRect = new Rect(1160f, 575f, 300f, 66f);
 
         private void StartDialogue(string speaker, string text, DialogueNext next)
         {
@@ -1016,7 +964,7 @@ namespace SNimiYaDoma
 
                 case DialogueNext.ProgramsFinished:
                     showArgumentChoices = true;
-                    SetNotice(string.Empty);
+                    SetNotice("Выбери, с какого аргумента мама начнёт разговор.");
                     break;
 
                 case DialogueNext.ArgumentRemarkZero:
@@ -1024,7 +972,7 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.ArgumentOpeningFinished:
-                    StartDialogue("Надя", "Мам, посмотри хотя бы одну мою работу.", DialogueNext.ArgumentNadyaFirst);
+                    StartDialogue("Надя", "Мам, посмотри хотя бы одну.", DialogueNext.ArgumentNadyaFirst);
                     break;
 
                 case DialogueNext.ArgumentNadyaFirst:
@@ -1072,7 +1020,7 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.ArgumentNadyaWeek:
-                    StartDialogue("Надя", "Ты уже неделю это все считаешь.", DialogueNext.ArgumentMomSixDays);
+                    StartDialogue("Надя", "Ты их неделю считаешь.", DialogueNext.ArgumentMomSixDays);
                     break;
 
                 case DialogueNext.ArgumentMomSixDays:
@@ -1088,7 +1036,7 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.ArgumentNadyaWindows:
-                    StartDialogue("Мама", "Видела свет под дверью. Я думала, ты уроки делаешь.", DialogueNext.ArgumentMomLight);
+                    StartDialogue("Мама", "Видела свет под дверью. Я думала, ты уроки.", DialogueNext.ArgumentMomLight);
                     break;
 
                 case DialogueNext.ArgumentMomLight:
@@ -1106,7 +1054,7 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.ArgumentMomApples:
-                    StartDialogue("Надя", ChosenArgument == 0 ? "Значит, буду рисовать пассажиров в дороге." :
+                    StartDialogue("Надя", ChosenArgument == 0 ? "Значит, буду рисовать пассажиров." :
                         ChosenArgument == 1 ? "Я уже рисую открытки на заказ. Две продала." :
                         "В булочной попросили нарисовать вывеску. По-моему, это уже практика.", DialogueNext.ArgumentNadyaApples);
                     break;
@@ -1142,7 +1090,6 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.MomSeesIntroRemark:
-                    zoomingHouse = true;
                     frontReadyForFlip = true;
                     break;
 
@@ -1165,11 +1112,11 @@ namespace SNimiYaDoma
                     break;
 
                 case DialogueNext.MomSeesMotherExplains:
-                    StartDialogue("Надя", "То есть я могу поступить на дизайн?", DialogueNext.MomSeesNadyaAsks);
+                    StartDialogue("Надя", "То есть можно?", DialogueNext.MomSeesNadyaAsks);
                     break;
 
                 case DialogueNext.MomSeesNadyaAsks:
-                    StartDialogue("Мама", "Можешь. Подавай документы.", DialogueNext.MomSeesMotherAccepts);
+                    StartDialogue("Мама", "Подавай. Только папку не забудь.", DialogueNext.MomSeesMotherAccepts);
                     break;
 
                 case DialogueNext.MomSeesMotherAccepts:
@@ -1246,7 +1193,7 @@ namespace SNimiYaDoma
                     break;
 
                 case SheetMoveCompletion.RoundThreePushed:
-                    StartDialogue("Надя", "Я не прошу тебя быть уверенной во всем. Мне и самой страшно. Просто... скажи один раз, что у меня все может получиться.", DialogueNext.ArgumentNadyaPlease);
+                    StartDialogue("Надя", "Я не прошу тебя быть уверенной. Мне и самой страшно. Просто... скажи один раз, что у меня может получиться.", DialogueNext.ArgumentNadyaPlease);
                     break;
 
                 case SheetMoveCompletion.StartArgumentRemark:
@@ -1275,7 +1222,7 @@ namespace SNimiYaDoma
         {
             Rect rect = WorkChoiceCardRects[index];
             rect.y -= 10f;
-            rect.height += 72f;
+            rect.height += 48f;
             return rect;
         }
 
@@ -1368,7 +1315,7 @@ namespace SNimiYaDoma
                     momSeesStep = MomSeesStep.FrontPainting;
                     houseCurrentRect = canvas;
                     houseZoomProgress = 0f;
-                    zoomingHouse = false;
+                    zoomingHouse = true;
                     frontReadyForFlip = false;
                     flippingPainting = false;
                     flipProgress = 0f;
@@ -1394,7 +1341,6 @@ namespace SNimiYaDoma
                 case Phase.End:
                     activeCharacter = Character.Nadya;
                     Completed = true;
-                    NadyaStory.SaveCheckpoint();
                     break;
             }
         }
@@ -1417,7 +1363,7 @@ namespace SNimiYaDoma
             if (index == 0 && PickedWork != 2)
                 return PickedWork == 0 ? "Четыре утра. Один и тот же кувшин, шесть раз." : "Вот он, наш фонарь. И булочная ещё открыта.";
             if (index == 1 && PickedWork != 2)
-                return PickedWork == 0 ? "Февраль. Это же моя скатерть с заплаткой!" : "Февраль. Даже следы на снегу у крыльца нарисовала.";
+                return PickedWork == 0 ? "Февраль. Это же моя скатерть с заплаткой." : "Февраль. Даже следы на снегу у крыльца.";
             switch (index)
             {
                 case 0:
@@ -1425,10 +1371,10 @@ namespace SNimiYaDoma
                 case 1:
                     return "Февраль. Здесь она переделывала крышу.";
                 case 2:
-                    return "Всю ночь был свет под дверью. А я думала она делала уроки.";
+                    return "Свет под дверью. А я думала, уроки.";
                 default:
-                    return ChosenArgument == 0 ? "Всю зиму рисовала. А я считала, сколько стоит общежитие." :
-                        ChosenArgument == 1 ? "Всю зиму рисовала. А я всё про цену планшета." : "Она уже работает. А я всё спрашиваю, кем будет.";
+                    return ChosenArgument == 0 ? "Всю зиму. А я считала, сколько стоит общежитие." :
+                        ChosenArgument == 1 ? "Всю зиму. А я всё про цену планшета." : "Она уже работает. А я всё спрашиваю, кем будет.";
             }
         }
 
@@ -1619,16 +1565,6 @@ namespace SNimiYaDoma
                     break;
             }
 
-            if (readingSheet)
-            {
-                Fill(Stage,new Color(.1f,.05f,.02f,.86f));
-                DrawSheet(new Rect(226,12,1148,816),0);
-                StoryPaper.Label(new Rect(350,830,900,60),"Нажми, чтобы вернуться",bodyStyle,Cream,TextAnchor.MiddleCenter);
-            }
-            if (paused)
-            {
-                StoryPaper.Pause(dialogueFrame,buttonStyle,Pointer());
-            }
             DrawFade();
             GUI.EndGroup();
             GUI.matrix = old;
@@ -1644,16 +1580,16 @@ namespace SNimiYaDoma
             titleStyle = CreateStyle(31, FontStyle.Bold, TextAnchor.MiddleLeft, true);
             bodyStyle = CreateStyle(24, FontStyle.Normal, TextAnchor.UpperLeft, true);
             smallStyle = CreateStyle(19, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            buttonStyle = CreateStyle(23, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            buttonStyle = CreateStyle(23, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             centeredSmallStyle = CreateStyle(19, FontStyle.Bold, TextAnchor.MiddleCenter, true);
             remarkStyle = CreateStyle(24, FontStyle.Italic, TextAnchor.UpperLeft, true);
-            speakerStyle = CreateStyle(23, FontStyle.Bold, TextAnchor.MiddleLeft, true);
+            speakerStyle = CreateStyle(19, FontStyle.Bold, TextAnchor.MiddleLeft, true);
             dialogueHintStyle = CreateStyle(19, FontStyle.Normal, TextAnchor.MiddleCenter, true);
-            sheetTitleStyle = CreateStyle(29, FontStyle.Bold, TextAnchor.MiddleCenter, true);
-            sheetHeaderStyle = CreateStyle(20, FontStyle.Bold, TextAnchor.MiddleCenter, true);
-            sheetRowStyle = CreateStyle(21, FontStyle.Bold, TextAnchor.MiddleLeft, true);
-            sheetCellStyle = CreateStyle(21, FontStyle.Normal, TextAnchor.MiddleCenter, true);
-            sheetScribbleStyle = CreateStyle(18, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            sheetTitleStyle = CreateStyle(25, FontStyle.Italic, TextAnchor.MiddleCenter, true);
+            sheetHeaderStyle = CreateStyle(19, FontStyle.Italic, TextAnchor.MiddleCenter, true);
+            sheetRowStyle = CreateStyle(19, FontStyle.Italic, TextAnchor.MiddleLeft, true);
+            sheetCellStyle = CreateStyle(18, FontStyle.Normal, TextAnchor.MiddleCenter, true);
+            sheetScribbleStyle = CreateStyle(14, FontStyle.Italic, TextAnchor.MiddleLeft, true);
         }
 
         private GUIStyle CreateStyle(int size, FontStyle fontStyle, TextAnchor anchor, bool wrap)
@@ -1740,16 +1676,11 @@ namespace SNimiYaDoma
 
         private void DrawArgumentChoiceButtons()
         {
-            Rect prompt = new Rect(410, 608, 780, 78);
-            StoryPaper.Panel(prompt, dialogueFrame);
-            StoryPaper.Label(prompt, "С чего начать разговор с Надей?", buttonStyle, StoryPaper.Ink, TextAnchor.MiddleCenter);
+            StoryPaper.Label(new Rect(360, 620, 880, 54), "С чего начать разговор с Надей?", titleStyle, Cream, TextAnchor.MiddleCenter);
             string[] labels = { "Жильё", "Расходы", "Практика" };
             for (int i = 0; i < ArgumentButtonRects.Length; i++)
                 DrawCardButton(ArgumentButtonRects[i], labels[i], false, ArgumentButtonRects[i].Contains(pointerPosition));
         }
-
-        private bool SheetIsAside => !sheetMoving && sheetRect == SheetAsideRect &&
-                                      !workSelectionVisible && !animatingPickedWork;
 
         private void DrawArgument()
         {
@@ -1767,10 +1698,7 @@ namespace SNimiYaDoma
                 DrawSelectedPainting(canvas);
             }
 
-            if (SheetIsAside)
-                DrawCardButton(SheetTab, "Куда поступать?", true, SheetTab.Contains(pointerPosition));
-            else if (!workSelectionVisible && !animatingPickedWork)
-                DrawSheet(GetVisibleSheetRect(), SheetAngle);
+            DrawSheet(GetVisibleSheetRect(), SheetAngle);
 
             if (workSelectionVisible || animatingPickedWork)
                 DrawWorkSelectionCards();
@@ -1826,9 +1754,7 @@ namespace SNimiYaDoma
             Fill(rect, new Color(0.96f, 0.92f, 0.82f, alpha));
             DrawTextureWithAlpha(rect, GetColorTexture(index), label, new Color(1f, 1f, 1f, alpha));
             Border(rect, hover ? Honey : new Color(0.35f, 0.25f, 0.16f, alpha), hover ? 4f : 2f);
-            Rect caption = new Rect(rect.x, rect.yMax + 5f, rect.width, 56f);
-            Fill(caption, new Color(.99f, .93f, .78f, alpha));
-            Text(caption, label, buttonStyle, new Color(.18f, .09f, .04f, alpha));
+            Text(new Rect(rect.x - 4f, rect.yMax + 8f, rect.width + 8f, 34f), label, sheetHeaderStyle, new Color(0.20f, 0.12f, 0.07f, alpha));
             GUI.matrix = old;
         }
 
@@ -1855,17 +1781,12 @@ namespace SNimiYaDoma
                     if (frontReadyForFlip && !zoomingHouse && !flippingPainting)
                         DrawCardButton(FlipButtonRect, "Перевернуть", true, FlipButtonRect.Contains(pointerPosition));
 
-                    if (!dialogueVisible) return;
+                    DrawQuest("Наброски " + sketchCount + "/4", new string[] { "Посмотри, когда Надя начала рисовать" });
                 }
                 else if (momSeesStep == MomSeesStep.SketchBack || momSeesStep == MomSeesStep.FadingBack)
                 {
                     DrawSketchBack();
-                    if (!dialogueVisible)
-                    {
-                        StoryPaper.Panel(new Rect(10,32,224,112),dialogueFrame);
-                        StoryPaper.Label(new Rect(28,48,188,80),"Наброски "+sketchCount+"/4",bodyStyle,Ink,TextAnchor.MiddleCenter);
-                        return;
-                    }
+                    DrawQuest("Наброски " + sketchCount + "/4", new string[] { "Посмотри все четыре наброска" });
                 }
                 else if (momSeesStep == MomSeesStep.Corrections || momSeesStep == MomSeesStep.FinalDialogue)
                 {
@@ -1890,7 +1811,7 @@ namespace SNimiYaDoma
             DrawQuest("Подай документы", new string[]
             {
                 folderTaken ? "Портфолио у тебя" : "Возьми готовое портфолио",
-                "Подай документы на графический дизайн"
+                "Выбери направление и подай документы"
             });
 
             if (!folderTaken && hoverFolder)
@@ -1902,10 +1823,11 @@ namespace SNimiYaDoma
 
             if (folderTaken && !folderLiftAnimating && folderLiftProgress >= 1f)
             {
-                StoryPaper.Panel(SubmitCardRect, dialogueFrame);
-                Text(new Rect(SubmitCardRect.x + 35f, SubmitCardRect.y + 27f, SubmitCardRect.width - 70f, 54f), "Графический дизайн", titleStyle, StoryPaper.Ink);
+                Fill(SubmitCardRect, Panel);
+                Border(SubmitCardRect, Honey, 3f);
+                Text(new Rect(SubmitCardRect.x + 35f, SubmitCardRect.y + 18f, SubmitCardRect.width - 70f, 54f), "Графический дизайн", titleStyle, Cream);
                 DrawFanPreviewsInCard();
-                Text(new Rect(SubmitCardRect.x + 42f, SubmitCardRect.y + 186f, SubmitCardRect.width - 84f, 62f), "Все три работы в папке.", bodyStyle, Ink);
+                Text(new Rect(SubmitCardRect.x + 42f, SubmitCardRect.y + 174f, SubmitCardRect.width - 84f, 62f), "Портфолио готово. Можно подать документы на выбранное направление.", bodyStyle, Muted);
                 DrawCardButton(SubmitButtonRect, "Подать документы", true, SubmitButtonRect.Contains(pointerPosition));
             }
             DrawPortraits();
@@ -1916,9 +1838,10 @@ namespace SNimiYaDoma
         {
             DrawDesk();
             DrawFolder();
-            StoryPaper.Panel(EndCardRect, dialogueFrame);
+            Fill(EndCardRect, Panel);
+            Border(EndCardRect, Honey, 4f);
             Text(new Rect(EndCardRect.x + 65f, EndCardRect.y + 54f, EndCardRect.width - 130f, 180f),
-                "Надя подала документы на графический дизайн. И поступила.", titleStyle, StoryPaper.Ink);
+                "Надя подала документы на графический дизайн. И поступила.", titleStyle, Cream);
             string buttonText = string.IsNullOrEmpty(returnSceneName) ? "Сыграть снова" : "Продолжить";
             DrawCardButton(EndButtonRect, buttonText, true, EndButtonRect.Contains(pointerPosition));
             DrawPortraits();
@@ -2045,19 +1968,9 @@ namespace SNimiYaDoma
 
         private void DrawQuest(string heading, string[] lines)
         {
-            if ((phase == Phase.MomSees && momSeesStep == MomSeesStep.Corrections) ||
-                (phase == Phase.Argument && gateActive && gateType == GateType.PushSheet))
-            {
-                Rect summary = new Rect(300, 12, 1000, 94);
-                StoryPaper.Panel(summary, dialogueFrame);
-                string instruction = phase == Phase.Argument ? "Нажми на лист, чтобы отодвинуть его" :
-                    "Нажми на ячейки со знаком вопроса в колонке «Дизайн»";
-                StoryPaper.Label(summary, instruction, buttonStyle, StoryPaper.Ink, TextAnchor.MiddleCenter);
-                return;
-            }
             Rect panelRect = new Rect(24, 24, 460, 162);
             StoryPaper.Panel(panelRect, dialogueFrame);
-            Text(new Rect(59, 48, 395, 39), heading, bodyStyle, Ink);
+            Text(new Rect(59, 41, 395, 44), heading, titleStyle, StoryPaper.Ink);
 
             string lineText = string.Empty;
             for (int i = 0; i < lines.Length; i++)
@@ -2185,7 +2098,7 @@ namespace SNimiYaDoma
 
             // Notebook rules and red left margin.
             Color ruled = new Color(0.62f, 0.70f, 0.80f, 0.55f);
-            for (float y = 108f; y < 475f; y += 120f)
+            for (float y = 108f; y < 535f; y += 36f)
                 Fill(new Rect(77f, y, 674f, 1.2f), ruled);
             Fill(new Rect(70f, 0f, 1.6f, SheetLocalHeight), new Color(0.75f, 0.25f, 0.23f, 0.56f));
 
@@ -2195,8 +2108,8 @@ namespace SNimiYaDoma
             DrawSheetTape(new Rect(670f, 8f, 72f, 22f), 8f);
 
             Color blueInk = new Color(0.13f, 0.20f, 0.45f);
-            Color greenInk = new Color(.07f, .29f, .19f);
-            Color redPen = new Color(.56f, .12f, .08f);
+            Color greenInk = new Color(0.10f, 0.45f, 0.22f);
+            Color redPen = new Color(0.75f, 0.17f, 0.14f);
 
             Text(new Rect(95f, 18f, 570f, 42f), "Куда поступать?", sheetTitleStyle, blueInk);
             Fill(new Rect(95f, 59f, 570f, 2.2f), redPen);
@@ -2206,15 +2119,15 @@ namespace SNimiYaDoma
             for (int p = 0; p < 3; p++)
                 Text(new Rect(246f + p * 166f, 70f, 162f, 42f), headers[p], sheetHeaderStyle, blueInk);
 
-            string[] rows = { "Жильё", "Расходы", "Практика" };
+            string[] rows = { "Где жить?", "Сколько это будет стоить?", "Где практика?" };
             for (int row = 0; row < 3; row++)
-                Text(new Rect(84f, 120f + row * 120f, 150f, 110f), rows[row], sheetRowStyle, blueInk);
+                Text(new Rect(80f, 120f + row * 120f, 160f, 110f), rows[row], sheetRowStyle, blueInk);
 
             string[,] shortFacts =
             {
-                { "Уточнить", "Техника и ПО", "С партнёрами" },
-                { "Есть правила", "Есть смета", "Есть список" },
-                { "Есть места", "Цена ясна", "Уточнить" }
+                { "жильё — уточнить", "планшет, ноутбук, программы — отдельно", "проекты с партнёрами" },
+                { "порядок заселения есть", "расходы на месяц посчитаны", "список мест есть" },
+                { "общежитие есть", "стоимость указана", "позже узнаем" }
             };
 
             bool corrections = phase == Phase.MomSees &&
@@ -2239,13 +2152,13 @@ namespace SNimiYaDoma
                     {
                         if (correctedDesignCell)
                         {
-                            Text(new Rect(cell.x + 8f, cell.y + 16f, cell.width - 16f, 78f), "Уточним вместе", sheetCellStyle, greenInk);
+                            Text(new Rect(cell.x + 8f, cell.y + 24f, cell.width - 16f, 58f), "выясним вместе", sheetCellStyle, greenInk);
                             Text(new Rect(cell.x + cell.width - 32f, cell.y + 2f, 22f, 25f), "?", sheetHeaderStyle, redPen);
                             FillRotatedRect(new Rect(cell.x + cell.width - 33f, cell.y + 15f, 27f, 2.5f), greenInk, -28f);
                         }
                         else
                         {
-                            Text(new Rect(cell.x + 4f, cell.y + 11f, cell.width - 24f, 76f), shortFacts[program, row], sheetCellStyle, redPen);
+                            Text(new Rect(cell.x + 8f, cell.y + 9f, cell.width - 36f, 70f), shortFacts[program, row], sheetCellStyle, redPen);
                             Text(new Rect(cell.x + cell.width - 30f, cell.y + 2f, 22f, 25f), "?", sheetHeaderStyle, redPen);
                             Fill(new Rect(cell.x + 8f, cell.y + 91f, cell.width - 25f, 1.8f), redPen);
                             Border(Inset(cell, 2f), new Color(Honey.r, Honey.g, Honey.b, 0.88f), 2f);
@@ -2256,28 +2169,31 @@ namespace SNimiYaDoma
                     else if (clear)
                     {
                         Text(new Rect(cell.x + 8f, cell.y + 10f, cell.width - 18f, 79f), shortFacts[program, row], sheetCellStyle, greenInk);
-                        DrawHandTick(cell.x + cell.width - 36f, cell.y + 86f, greenInk);
+                        DrawHandTick(cell.x + cell.width - 28f, cell.y + 76f, greenInk);
                     }
                     else
                     {
-                        Text(new Rect(cell.x + 4f, cell.y + 11f, cell.width - 24f, 76f), shortFacts[program, row], sheetCellStyle, redPen);
+                        Text(new Rect(cell.x + 8f, cell.y + 9f, cell.width - 36f, 70f), shortFacts[program, row], sheetCellStyle, redPen);
                         Text(new Rect(cell.x + cell.width - 30f, cell.y + 2f, 22f, 25f), "?", sheetHeaderStyle, redPen);
                         Fill(new Rect(cell.x + 8f, cell.y + 91f, cell.width - 25f, 1.8f), redPen);
                     }
                 }
             }
 
-            // The Economics column receives a red border once all programs were attached.
+            // The Economics column receives a hand-drawn red circle once all programs were attached.
             if (attachedProgramCount == 3 || (programAttached[0] && programAttached[1] && programAttached[2]))
-                DrawEconomyBorder(redPen);
+                DrawEconomyCircle(redPen);
 
+            // Small pencil notes appear after the design column is attached.
             if (programAttached[0] || corrections)
             {
-                string note = corrections && designCellsResolved[0] && designCellsResolved[1]
-                    ? "Позвонить в общежитие и уточнить цену планшета"
-                    : "Для дизайна нужны ноутбук, планшет и программа за 90 BYN";
-                Text(new Rect(77, 485, 670, 45), note, sheetScribbleStyle, blueInk);
+                Text(new Rect(84f, 474f, 255f, 18f), "ноутбук + планшет = ?", sheetScribbleStyle, blueInk);
+                Text(new Rect(84f, 490f, 255f, 18f), "программа — 90 ₽", sheetScribbleStyle, blueInk);
+                Text(new Rect(84f, 506f, 255f, 18f), "позвонить в общежитие", sheetScribbleStyle, blueInk);
             }
+
+            if (corrections && designCellsResolved[0] && designCellsResolved[1])
+                Text(new Rect(365f, 512f, 380f, 22f), "Общежитие — позвонить. Планшет — посчитать.", sheetScribbleStyle, greenInk);
 
             if (phase == Phase.Argument && hoverSheet)
                 Border(new Rect(5f, 5f, 750f, 530f), Honey, 4f);
@@ -2328,9 +2244,18 @@ namespace SNimiYaDoma
             FillRotatedRect(new Rect(x + 8f, y - 1f, 22f, 2.8f), color, -43f);
         }
 
-        private void DrawEconomyBorder(Color color)
+        private void DrawEconomyCircle(Color color)
         {
-            Border(new Rect(411f, 66f, 166f, 410f), color, 2f);
+            // Four slightly uneven strokes, repeated with a small offset, form a loose pen oval.
+            Fill(new Rect(427f, 63f, 158f, 2.5f), color);
+            Fill(new Rect(432f, 477f, 148f, 2.5f), color);
+            Fill(new Rect(425f, 82f, 2.5f, 378f), color);
+            Fill(new Rect(584f, 77f, 2.5f, 386f), color);
+
+            Fill(new Rect(430f, 66f, 151f, 2f), new Color(color.r, color.g, color.b, 0.88f));
+            Fill(new Rect(429f, 480f, 153f, 2f), new Color(color.r, color.g, color.b, 0.88f));
+            Fill(new Rect(428f, 80f, 2f, 384f), new Color(color.r, color.g, color.b, 0.88f));
+            Fill(new Rect(581f, 82f, 2f, 379f), new Color(color.r, color.g, color.b, 0.88f));
         }
 
         private void DrawBinderHole(float x, float y)
@@ -2356,10 +2281,7 @@ namespace SNimiYaDoma
         private void FillRotatedRect(Rect rect, Color color, float angleDegrees)
         {
             Matrix4x4 old = GUI.matrix;
-            // Tape and check marks use local sheet coordinates, including when zoomed.
-            Vector3 pivot = rect.center;
-            GUI.matrix = old * Matrix4x4.Translate(pivot) *
-                Matrix4x4.Rotate(Quaternion.Euler(0, 0, angleDegrees)) * Matrix4x4.Translate(-pivot);
+            GUIUtility.RotateAroundPivot(angleDegrees, rect.center);
             Fill(rect, color);
             GUI.matrix = old;
         }
@@ -2409,28 +2331,62 @@ namespace SNimiYaDoma
             Text(new Rect(r.x + 35f, r.y + 18f, r.width - 70f, 42f), "Наброски", titleStyle, new Color(0.22f, 0.16f, 0.11f));
         }
 
-        // Original pencil studies belong on the reverse. Painting uses the matching colour outlines.
-        private static readonly string[] StudyNames = { "StillStudy", "StreetStudy", "HouseStudy" };
-        private readonly Texture2D[] studies = new Texture2D[3];
-
         private void DrawSketchCard(Rect r, int index, bool marked)
         {
             Fill(new Rect(r.x + 6f, r.y + 7f, r.width, r.height), new Color(0.06f, 0.045f, 0.03f, 0.30f));
             Fill(r, new Color(0.96f, 0.91f, 0.80f));
             Border(r, marked ? Honey : new Color(0.48f, 0.39f, 0.29f), marked ? 4f : 1.5f);
 
-            int work = Mathf.Clamp(PickedWork, 0, studies.Length - 1);
-            if (studies[work] == null) studies[work] = Resources.Load<Texture2D>(StudyNames[work]);
-            Texture2D drawing = studies[work] != null ? studies[work] : GetSketchTexture(work);
-            // Overlapping quadrants keep the centre of the composition visible on each card.
-            const float size = .64f;
-            Rect uv = new Rect((index % 2) * (1 - size), (1 - index / 2) * (1 - size), size, size);
-            Rect detail = new Rect(r.center.x - 100, r.y + 10, 200, 150);
-            GUI.DrawTextureWithTexCoords(detail, drawing, uv);
-            Border(detail, Pencil, 1);
+            Rect window = new Rect(r.x + 95f, r.y + 34f, 140f, 112f);
+            Color line = Pencil;
+            if (PickedWork != 2)
+            {
+                // Details from the drawing that the player actually put on the table.
+                Rect detail = new Rect(r.center.x - 89, r.y + 21, 178, 134);
+                GUI.DrawTextureWithTexCoords(detail, GetSketchTexture(PickedWork),
+                    new Rect(.05f + index % 2 * .38f, .43f - index / 2 * .38f, .52f, .52f));
+                Border(detail, line, 1);
+            }
+            else Border(window, line, 3f);
+
+            if (PickedWork == 2 && index == 0)
+            {
+                Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
+                Border(new Rect(window.x + 2f, window.center.y - 1.5f, window.width - 4f, 3f), line, 2f);
+            }
+            else if (PickedWork == 2 && index == 1)
+            {
+                Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
+                Border(new Rect(window.x + 2f, window.y + window.height / 3f, window.width - 4f, 2f), line, 2f);
+                Border(new Rect(window.x + 2f, window.y + window.height * 2f / 3f, window.width - 4f, 2f), line, 2f);
+                Border(new Rect(window.x - 10f, window.y - 15f, window.width + 20f, 8f), line, 2f);
+            }
+            else if (PickedWork == 2 && index == 2)
+            {
+                Rect leftShutter = new Rect(window.x - 25f, window.y + 5f, 20f, window.height - 5f);
+                Rect rightShutter = new Rect(window.xMax + 5f, window.y + 5f, 20f, window.height - 5f);
+                Border(leftShutter, line, 2f);
+                Border(rightShutter, line, 2f);
+                Border(new Rect(leftShutter.x + 3f, leftShutter.y + 25f, leftShutter.width - 6f, 2f), line, 1.5f);
+                Border(new Rect(rightShutter.x + 3f, rightShutter.y + 25f, rightShutter.width - 6f, 2f), line, 1.5f);
+                Border(new Rect(window.center.x - 1f, window.y, 2f, window.height), line, 2f);
+                Border(new Rect(window.x, window.center.y - 1f, window.width, 2f), line, 2f);
+            }
+            else if (PickedWork == 2)
+            {
+                Border(new Rect(window.center.x - 1.5f, window.y + 2f, 3f, window.height - 4f), line, 2f);
+                Border(new Rect(window.x + 2f, window.center.y - 1.5f, window.width - 4f, 3f), line, 2f);
+                Rect flowerBox = new Rect(window.x - 8f, window.yMax + 5f, window.width + 16f, 13f);
+                Border(flowerBox, line, 2f);
+                for (int i = 0; i < 3; i++)
+                {
+                    Fill(new Rect(flowerBox.x + 22f + i * 44f, flowerBox.y - 13f, 2f, 13f), line);
+                    Fill(new Rect(flowerBox.x + 16f + i * 44f, flowerBox.y - 17f, 14f, 6f), line);
+                }
+            }
 
             string[] dates = { "14 января", "2 февраля", "21 февраля", "9 марта" };
-            Text(new Rect(r.x + 15f, r.y + r.height - 34f, r.width - 30f, 25f), dates[index], smallStyle, StoryPaper.Ink);
+            Text(new Rect(r.x + 15f, r.y + r.height - 34f, r.width - 30f, 25f), dates[index], smallStyle, Muted);
         }
 
         private void DrawPortraits()
@@ -2471,9 +2427,9 @@ namespace SNimiYaDoma
             GUI.color = old;
 
             if (dialogueVisible) return;
-            Rect tag = new Rect(portraitRect.center.x - 91, 838f, 182f, 48f);
-            StoryPaper.Panel(tag, dialogueFrame);
-            Text(tag, character == Character.Nadya ? "Надя" : "Мама", centeredSmallStyle, StoryPaper.Ink);
+            Rect tag = new Rect(portraitRect.center.x - 91, 850f, 182f, 32f);
+            Fill(tag, new Color(0.10f, 0.075f, 0.055f, 0.85f));
+            Text(tag, character == Character.Nadya ? "Надя" : "Мама", centeredSmallStyle, Cream);
         }
 
         private Rect GetPortraitRect(Character character)
@@ -2506,10 +2462,10 @@ namespace SNimiYaDoma
                 Fill(new Rect(panel.x, panel.y, panel.width, 3f), Honey);
             }
 
-            Color speakerColor = hasFrame ? StoryPaper.Rust : Honey;
-            Color dialogueColor = hasFrame ? Ink : Cream;
+            Color speakerColor = hasFrame ? new Color(0.55f, 0.18f, 0.10f) : Honey;
+            Color dialogueColor = hasFrame ? new Color(0.20f, 0.12f, 0.07f) : Cream;
             Color remarkColor = hasFrame ? new Color(0.38f, 0.28f, 0.18f) : Muted;
-            Color hintColor = hasFrame ? Ink : Muted;
+            Color hintColor = hasFrame ? new Color(0.45f, 0.33f, 0.20f) : Muted;
 
             if (!string.IsNullOrEmpty(currentDialogue.Speaker))
             {
@@ -3078,14 +3034,13 @@ namespace SNimiYaDoma
         private void DrawMomRoom()
         {
             DrawMomRoomScene();
-            if (!momRoomProgramOverlayOpen && !momRoomCalculatorOpen && !momRoomShowSheet) DrawMomRoomQuest();
+            if (!momRoomProgramOverlayOpen && !momRoomCalculatorOpen) DrawMomRoomQuest();
 
             if (momRoomProgramOverlayOpen)
             {
                 Fill(Stage, new Color(0.025f, 0.018f, 0.012f, 0.68f));
                 StoryPaper.Label(new Rect(80,60,1440,80), "Сравнение программ", titleStyle, Cream, TextAnchor.MiddleCenter);
                 DrawMomAnalysisOverlay();
-                DrawCardButton(ReadSheet,"Увеличить лист",true,ReadSheet.Contains(pointerPosition));
                 DrawCardButton(MomRoomProgramCloseRect, "Закрыть", false, MomRoomProgramCloseRect.Contains(pointerPosition));
             }
             else if (momRoomCalculatorOpen)
@@ -3094,12 +3049,12 @@ namespace SNimiYaDoma
             }
             else if (momRoomShowSheet)
             {
-                DrawSheet(ChoiceSheet, SheetAngle);
+                DrawSheet(new Rect(451, 94, 698, 496), SheetAngle);
                 if (showArgumentChoices)
                     DrawArgumentChoiceButtons();
             }
 
-            if (!momRoomCalculatorOpen && !showArgumentChoices) DrawNotice();
+            if (!momRoomCalculatorOpen) DrawNotice();
             DrawDialogue();
         }
 
@@ -3174,7 +3129,6 @@ namespace SNimiYaDoma
         {
             if (momRoomProgramOverlayOpen)
             {
-                if (click && (ProgramSheetRect.Contains(pointer) || ReadSheet.Contains(pointer))) { readingSheet=true; return; }
                 if (click && MomRoomProgramCloseRect.Contains(pointer))
                 {
                     momRoomProgramOverlayOpen = false;
@@ -3237,7 +3191,7 @@ namespace SNimiYaDoma
             {
                 if (momRoomCalculatorDone)
                 {
-                    momRoomCalculatorOpen = true;
+                    SetNotice("Расходы уже посчитаны.");
                     return;
                 }
 
@@ -3328,7 +3282,7 @@ namespace SNimiYaDoma
             SayLines(() =>
             {
                 showArgumentChoices = true;
-                SetNotice(string.Empty);
+                SetNotice("Выбери, с какого аргумента мама начнёт разговор.");
             }, ("", "Мама обводит экономику красным."));
         }
 
@@ -3396,8 +3350,6 @@ namespace SNimiYaDoma
             Center(new Rect(325,88,950,58), "Первый месяц учёбы", titleStyle, ink);
             Center(new Rect(275,149,1050,38), "Выбери каждую статью расходов, чтобы добавить её к сумме", smallStyle, ink);
             DrawCardButton(MomRoomCalculatorCloseRect, "Закрыть", false, MomRoomCalculatorCloseRect.Contains(pointerPosition));
-            if (!momRoomCalculatorDialogueStarted && AllMomRoomEconomyTagsEntered() && AllMomRoomDesignTagsEntered())
-                DrawCardButton(Compare,"Сравнить суммы",true,Compare.Contains(pointerPosition));
             Fill(new Rect(799,212,2,542), new Color(.52f,.28f,.15f,.36f));
             for (int col = 0; col < 2; col++)
             {
@@ -3416,7 +3368,7 @@ namespace SNimiYaDoma
                     Color text = entered[i] ? Cream : ink;
                     Center(new Rect(r.x+8,r.y,44,r.height),entered[i] ? "✓" : "+",bodyStyle,text);
                     Center(new Rect(r.x+54,r.y,398,r.height), names[i], smallStyle,text);
-                    Center(new Rect(r.x+455,r.y,144,r.height), !economy && i==0 ? "?" : amounts[i]+" BYN",bodyStyle,text);
+                    Center(new Rect(r.x+455,r.y,144,r.height), !economy && i==0 ? "?" : amounts[i]+" ₽",bodyStyle,text);
                 }
                 int total = economy ? momRoomEconomyTotal : momRoomDesignTotal;
                 if (economy && momRoomEconomyEntered[0])
@@ -3424,7 +3376,7 @@ namespace SNimiYaDoma
                     Center(new Rect(x+16,535,578,85),"В эту сумму уже входит общежитие.",smallStyle,accent);
                 }
                 Fill(new Rect(x,690,610,2), accent);
-                Center(new Rect(x,706,610,63),"Итого   "+total+" BYN"+(!economy && momRoomDesignDormUnknown ? " + жильё" : ""), titleStyle,accent);
+                Center(new Rect(x,706,610,63),"Итого   "+total+" ₽"+(!economy && momRoomDesignDormUnknown ? " + жильё" : ""), titleStyle,accent);
             }
         }
 
@@ -3445,8 +3397,8 @@ namespace SNimiYaDoma
                 return;
             }
 
-            if (momRoomCalculatorDialogueStarted) return;
-            if (Compare.Contains(pointer)) { TryCompleteMomRoomCalculator(); return; }
+            if (momRoomCalculatorDialogueStarted)
+                return;
 
             for (int i = 0; i < MomRoomEconomyTagNames.Length; i++)
             {
@@ -3455,6 +3407,7 @@ namespace SNimiYaDoma
                     momRoomEconomyEntered[i] = true;
                     momRoomEconomyTotal += MomRoomEconomyTagAmounts[i];
                     PlayMomRoomSound("Paper");
+                    TryCompleteMomRoomCalculator();
                     return;
                 }
             }
@@ -3473,6 +3426,7 @@ namespace SNimiYaDoma
                         momRoomDesignTotal += MomRoomDesignTagAmounts[i];
                     }
                     PlayMomRoomSound("Paper");
+                    TryCompleteMomRoomCalculator();
                     return;
                 }
             }

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -11,7 +11,6 @@ namespace SNimiYaDoma
         [SerializeField, Min(1)] private float distancePerVegetable = 300;
         private int gratedCount;
         private float gratedDistance;
-        private const float FatigueLimit = .52f;
         private float fatigue;
         private float resting;
         private bool gratingInProgress;
@@ -30,7 +29,7 @@ namespace SNimiYaDoma
             if (resting > 0)
             {
                 resting = Mathf.Max(0, resting - seconds);
-                fatigue = FatigueLimit * resting / restSeconds;
+                fatigue = resting / restSeconds;
                 return;
             }
 
@@ -46,17 +45,15 @@ namespace SNimiYaDoma
             speedAverage = Mathf.Lerp(speedAverage, travel / seconds, 1 - Mathf.Exp(-12 * seconds));
             float strain = Mathf.InverseLerp(comfortableSpeed, tiringSpeed, speedAverage);
             fatigue = Mathf.Clamp01(fatigue + seconds * (strain > 0 ? strain * 1.2f : -1.5f));
-            if (fatigue >= FatigueLimit)
+            if (fatigue >= 1)
             {
                 resting = restSeconds;
-                gratedDistance = Mathf.Max(0,gratedDistance-60);
-                ShowNotice("Надя: Ой, рука устала. Буду тереть помедленнее.");
                 lastPointer = pointer;
                 speedAverage = 0;
                 gratingInProgress = false;
                 return;
             }
-            gratedDistance += Mathf.Min(travel, seconds * 680f) * (1 - .9f * strain);
+            gratedDistance += travel * (1 - .25f * strain);
             if (gratedDistance < distancePerVegetable) return;
             gratedDistance -= distancePerVegetable;
             SetIngredient(Vegetables[gratedCount++], IngredientState.Grated);
@@ -77,10 +74,10 @@ namespace SNimiYaDoma
             DrawSceneSprite(new Rect(x - size / 2, handY + 9 - size / 2, size, size), vegetable);
             DrawSceneSprite(new Rect(x - 90, handY - 134, 1190, 381), gratingHand);
             DrawQuest("Натёрто " + gratedCount + "/4", new[] { resting > 0 ? "Небольшая передышка…" : "Зажми ЛКМ и плавно веди вверх-вниз." });
-            DrawQuestPaper(new Rect(1130, 20, 433, 144));
-            Text(new Rect(1174, 48, 350, 36), "Усталость", body, StoryPaper.Ink);
-            Fill(new Rect(1174, 88, 350, 14), new Color(.98f, .91f, .75f));
-            Fill(new Rect(1174, 88, 350 * Mathf.Clamp01(fatigue / FatigueLimit), 14), new Color(.05f, .28f, .41f));
+            Fill(new Rect(1150, 35, 401, 111), Panel);
+            Text(new Rect(1174, 48, 350, 36), "Усталость", body, Cream);
+            Fill(new Rect(1174, 88, 350, 10), Ink);
+            Fill(new Rect(1174, 88, 350 * fatigue, 10), Honey);
             Fill(new Rect(1174, 113, 350 * portion, 8), Sage);
         }
     }

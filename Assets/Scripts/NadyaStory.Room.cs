@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace SNimiYaDoma
+namespace VseNaSvoihMestah
 {
     public sealed partial class NadyaStory
     {
@@ -22,11 +22,8 @@ namespace SNimiYaDoma
         [SerializeField] private Texture2D filmTinArt;
         private const string AdmissionScene = "AdmissionMemory";
 
-        [System.Serializable]
         private sealed class Progress
         {
-            public bool Completed;
-            public int Work, Argument;
             public int[] Look;
             public DateOutfit Outfit;
             public int DateAnswer = -1;
@@ -42,7 +39,7 @@ namespace SNimiYaDoma
             public int DollStep;
             public bool PhotosMoved;
             public float PhotoDirection = 1;
-            public int[] Wheels = new int[3];
+            public readonly int[] Wheels = new int[3];
         }
 
         private static readonly Rect TicketOnTable = new Rect(1140, 635, 300, 158);
@@ -92,6 +89,13 @@ namespace SNimiYaDoma
 
         private void DrawKeepsakes(bool active, Vector2 pointer)
         {
+            if (boardDrawing != null)
+            {
+                Rect frame = new Rect(780, 124, 92, 92);
+                Fill(frame, Ink);
+                Fill(new Rect(784,128,84,84), Cream);
+                GUI.DrawTexture(new Rect(789,133,74,74), boardDrawing, ScaleMode.ScaleToFit);
+            }
             foreach (Hotspot spot in hotspots)
             {
                 if (spot.Id == Spot.Letter) continue;
@@ -130,11 +134,6 @@ namespace SNimiYaDoma
 
         private void CloseMemory()
         {
-            if (view == View.Snapshot && !progress.Ticket)
-            {
-                ShowNotice("Надя: Сначала посмотрю номер на билете.");
-                return;
-            }
             if (view == View.Snapshot || view == View.Letter || view == View.Palette)
                 ChangeMemory(ReturnFromMemory);
             else ReturnFromMemory();
@@ -152,10 +151,9 @@ namespace SNimiYaDoma
             if (view == View.Snapshot)
             {
                 StoryMusic.SetScene(false);
-                progress.LenaHint = progress.Ticket;
+                progress.LenaHint = true;
             }
             view = View.Side;
-            SaveCheckpoint();
             if (progress.MotherEntered || !progress.Camera || !progress.Film) return;
             progress.MotherEntered = true;
             Say(() => SwitchScene(AdmissionScene),
@@ -203,7 +201,6 @@ namespace SNimiYaDoma
                     if (SpriteContains(TicketOnTable, ticketArt, p))
                     {
                         progress.Ticket = true;
-                        notice = null;
                         view = View.Ticket;
                         PlaySound(paperSound);
                     }
@@ -249,7 +246,7 @@ namespace SNimiYaDoma
                 }
                 return;
             }
-            if (!progress.LenaHint || !progress.Ticket)
+            if (!progress.LenaHint)
             {
                 ShowNotice("Кажется, код придумала Лена. Где её палетка?");
                 return;
@@ -317,19 +314,10 @@ namespace SNimiYaDoma
             }
         }
 
-        private void DrawCinemaTicket(Rect area)
-        {
-            ticketNumber ??= MakeStyle(83, FontStyle.Bold, TextAnchor.MiddleCenter);
-            Rect ticket = FittedSprite(area, ticketArt);
-            DrawSceneSprite(ticket, ticketArt);
-            Rect print = ResizeAtCenter(ticket, .68f, .52f);
-            Text(new Rect(print.x, print.y, print.width, print.height * .34f), "КИНОТЕАТР   •   БИЛЕТ", button, StoryPaper.Rust);
-            Text(new Rect(print.x, print.y + print.height * .34f, print.width, print.height * .66f), "№ 317", ticketNumber, StoryPaper.Ink);
-        }
-
         private void DrawMemory()
         {
             Vector2 p = Pointer();
+            ticketNumber ??= MakeStyle(83, FontStyle.Bold, TextAnchor.MiddleCenter);
             dialNumber ??= MakeStyle(46, FontStyle.Bold, TextAnchor.MiddleCenter);
             GUI.DrawTexture(Stage, roomBackground, ScaleMode.StretchToFill);
             Fill(Stage, new Color(0.13f, 0.08f, 0.04f, 0.72f));
@@ -340,7 +328,9 @@ namespace SNimiYaDoma
                     DrawButton(Remember, progress.LenaHint ? "Вспомнить, как Лена убрала камеру" : "Вспомнить первое свидание");
                     break;
                 case View.Ticket:
-                    DrawCinemaTicket(new Rect(360, 165, 880, 524));
+                    DrawSceneSprite(new Rect(360, 165, 880, 524), ticketArt);
+                    Text(new Rect(530, 290, 540, 80), "КИНОТЕАТР   •   БИЛЕТ", button, Ink);
+                    Text(new Rect(500, 372, 600, 155), "№ 317", ticketNumber, Ink);
                     break;
                 case View.Snapshot:
                     GUI.DrawTexture(Stage, sisters);
